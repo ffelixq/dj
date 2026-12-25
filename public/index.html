@@ -110,27 +110,41 @@
 </section>
 
 <section id="booth" hidden>
-  <h1 class="sr">Booth</h1>
-  <div id="decks">
-    <article class="deck" id="deck-a"></article>
-    <article class="deck" id="deck-b"></article>
+  <h1 class="sr">Mix</h1>
+  <p class="sr" id="heard" role="status"></p>
+  <div class="up">
+    <div class="names"><div class="who playing" id="playing"></div><div class="who coming" id="coming"></div></div>
+    <canvas id="stage" role="img"></canvas>
+    <div class="act">
+      <div class="say"><span id="told"></span><small class="quiet" id="hint"></small></div>
+      <button id="mixnow" class="main">Mix now</button><button id="pause">Play</button><button id="other" hidden></button>
+      <div id="crowd" role="group" aria-labelledby="ask"><span id="ask">How is the crowd?</span></div>
+    </div>
+    <div id="answer" hidden></div>
   </div>
-  <div class="desk">
-    <button id="pause" class="solid">Play</button>
-    <button id="mixnow">Mix now</button>
-    <label class="switch"><input type="checkbox" id="auto" role="switch"><span>Auto</span></label>
-    <label class="cross"><span id="crosslabel">Crossfader</span><input type="range" id="cross" min="0" max="1" step="0.01" value="0" disabled></label>
-    <label class="goal">Next energy<select id="goal"><option value="plan">Follow the plan</option><option value="up">Lift it</option><option value="same">Keep it level</option><option value="down">Cool it down</option></select></label>
-    <button id="end">End set</button>
+  <div class="low">
+    <div class="tabs" id="tabs" role="group" aria-label="Options"></div>
+    <div id="pane-cuts">
+      <div id="chosen"></div>
+      <details id="fine"><summary>Move the mix point yourself</summary><p class="quiet">Drag the white line, or select it and press the left and right arrow keys. One press moves it by one bar.</p><div id="strips"></div></details>
+    </div>
+    <div id="pane-songs">
+      <div class="head"><label class="goal">Next energy<select id="goal"><option value="plan">Follow the plan</option><option value="up">Lift it</option><option value="same">Keep it level</option><option value="down">Cool it down</option></select></label></div>
+      <div id="ideas"></div>
+    </div>
+    <div id="pane-sound">
+      <div id="how-to"></div>
+      <label class="cross"><span id="crosslabel"></span><input type="range" id="cross" min="0" max="1" step="0.01" value="0" disabled></label>
+      <div class="two" id="mixer"></div>
+      <div id="phones"></div>
+    </div>
+    <div id="pane-more">
+      <div class="acts" id="tape-acts"><button id="end">End set</button></div>
+      <div id="review"></div>
+      <details id="history"><summary>Played so far</summary><ol></ol><button id="copy">Copy the song list</button></details>
+      <details id="sets" hidden><summary>Past sets</summary><div></div></details>
+    </div>
   </div>
-  <div id="crowd" role="group" aria-label="How is the crowd?"></div>
-  <div id="review"></div>
-  <div class="two booth">
-    <div id="ideas"></div>
-    <div id="chosen"></div>
-  </div>
-  <details id="history"><summary>Played so far</summary><ol></ol><button id="copy">Copy the song list</button></details>
-  <details id="sets" hidden><summary>Past sets</summary><div></div></details>
 </section>
 
 <section id="learn" hidden></section>
