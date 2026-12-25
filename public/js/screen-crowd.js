@@ -1,4 +1,4 @@
-// The crowd buttons in the Booth, the review after a set, past sets, and "Why does this matter?".
+// The crowd buttons on the Mix screen, the review after a set, past sets, and "Why does this matter?".
 import { EVENTS } from './choose.js';
 import { evidence, partAt, review, reviewText } from './crowd.js';
 import { explain, LESSONS } from './lessons.js';
@@ -26,10 +26,12 @@ function tap(kind) {
   const why = kind === 'losing' && evidence(t, crowd.taps, music.songs, { song: now.song, played: set.played, through: set.through, goal: set.goal }, my.event);
   set.suggest(); const swapped = kind === 'losing' && rechoose(), mine = set.next && !set.next.byApp;
   const move = why && { genre: `Suggestions now move away from ${why.genre}`, energy: `Suggestions now get ${why.up > 0 ? 'livelier' : 'calmer'}`, era: `Suggestions now move to ${why.aim < t.song.year ? 'older' : 'newer'} songs` }[why.way];
+  say(''); if (kind === 'losing') screens.booth.open('songs');
   answer = { kind, text: kind === 'working' ? `Noted: ${t.song.title} is working. The next songs stay close to it.` : `${move ? `${move}, because ${why.because}.` : 'Noted, but your library has nothing clearly different to offer. Add more music.'}${swapped ? ' The app changed its next song.' : mine ? ` You chose ${set.next.song.title}, so it stays next.` : ''}` };
   draw();
 }
-async function mixOut() {
+// Mixes at the next good point. Without a next song it takes the best one.
+export async function mixOut() {
   if (set.busy) return say('A mix is already happening.');
   if (set.state !== 'playing') return say('Press Resume first.');
   const top = set.list.find(p => !p.song.broken);
@@ -39,15 +41,15 @@ async function mixOut() {
 }
 function undo() { const t = crowd.undo(); answer = null; if (!t) return; set.suggest(); rechoose(); say(`Undone. The tap on ${t.song.title} no longer counts.`); draw(); $('crowd').querySelector('button')?.focus(); }
 
-const working = h('button', { className: 'feel yes', onclick: () => tap('working') }, 'Working'), losing = h('button', { className: 'feel no', onclick: () => tap('losing') }, 'Losing them'), reply = h('p', { role: 'status' }), extra = h('div', { className: 'acts' });
-$('crowd').append(working, losing, h('div', { className: 'reply' }, reply, extra));
+const working = h('button', { className: 'feel', onclick: () => tap('working') }, 'Working'), losing = h('button', { className: 'feel', onclick: () => tap('losing') }, 'Losing them'), reply = h('p', { role: 'status' }), extra = h('div', { className: 'acts' });
+$('crowd').append(working, losing); $('answer').append(reply, extra);
 let was = '';
 function draw() {
-  const on = !!set.now; working.disabled = losing.disabled = !on; $('crowd').hidden = !on;
-  if (!on) answer = null;
-  const text = answer?.text ?? 'How is the crowd? Tap what you see.'; if (reply.textContent !== text) reply.textContent = text;
-  const key = `${answer?.kind}${crowd.taps.length > 0}${set.busy}`; if (key === was) return; was = key;
-  extra.replaceChildren(...[answer?.kind === 'losing' && h('button', { className: 'solid', disabled: set.busy, onclick: mixOut }, 'Mix out now'), crowd.taps.length > 0 && h('button', { onclick: undo }, 'Undo last tap')].filter(Boolean));
+  const on = !!set.now; $('crowd').hidden = !on; if (!on) answer = null;
+  const text = answer?.text ?? '', tapped = crowd.taps.length > 0 && (!!answer || crowd.taps.at(-1).song.id === set.now?.item.song.id); $('answer').hidden = !on || !text && !tapped; if (reply.textContent !== text) reply.textContent = text; reply.hidden = !text;
+  working.classList.toggle('chosen', answer?.kind === 'working'); losing.classList.toggle('chosen', answer?.kind === 'losing');
+  const key = `${answer?.kind}${tapped}${set.busy}`; if (key === was) return; was = key;
+  extra.replaceChildren(...[answer?.kind === 'losing' && h('button', { disabled: set.busy, onclick: mixOut }, 'Mix out now'), tapped && h('button', { onclick: undo }, 'Undo last tap')].filter(Boolean));
 }
 
 const date = s => new Date(s.at).toLocaleString([], { day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' });

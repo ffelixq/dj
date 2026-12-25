@@ -21,5 +21,5 @@ export async function open() { await music.open(); for (const k of ['event', 'pr
 export const screens = {};
 export function view(name) {
   for (const v of Object.keys(screens)) { document.getElementById(v).hidden = v !== name; const b = document.querySelector(`[data-view=${v}]`); v === name ? b?.setAttribute('aria-current', 'page') : b?.removeAttribute('aria-current'); }
-  scrollTo(0, 0); screens[name]();
+  document.getElementById('opt').replaceChildren(); scrollTo(0, 0); screens[name]();
 }
