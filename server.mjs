@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { pipeline } from 'node:stream/promises';
 import worker from './worker.mjs';
 
-const TYPES = { html: 'text/html; charset=utf-8', css: 'text/css; charset=utf-8', js: 'text/javascript; charset=utf-8', svg: 'image/svg+xml', wasm: 'application/wasm', onnx: 'application/octet-stream', json: 'application/json' };
+const TYPES = { html: 'text/html; charset=utf-8', css: 'text/css; charset=utf-8', js: 'text/javascript; charset=utf-8', svg: 'image/svg+xml', woff2: 'font/woff2', wasm: 'application/wasm', onnx: 'application/octet-stream', json: 'application/json' };
 const root = new URL('./public/', import.meta.url);
 // Stands in for Cloudflare's file serving. Only files that really are in public/ can be opened.
 export const ASSETS = { async fetch(req) {

@@ -1,0 +1,12 @@
+/* The Event screen */
+.go{margin:24px 0 8px}
+.tiles{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+.tiles legend{grid-column:1/-1}
+.tiles label,.chips label{position:relative;cursor:pointer;border:1px solid var(--line);border-radius:4px;font-weight:600}
+.tiles label{min-height:84px;padding:12px;display:flex;align-items:end;font-size:18px;line-height:1.15;font-stretch:112%}
+.chips label{display:inline-flex;align-items:center;min-height:44px;padding:8px 14px;margin:0 6px 8px 0}
+.tiles input,.chips input{position:absolute;opacity:0}
+.tiles label:has(:checked),.chips label:has(:checked){background:var(--a);border-color:var(--a);color:var(--text)}
+#avoid label:has(:checked){background:var(--b);border-color:var(--b);text-decoration:line-through}
+.wide{grid-template-columns:repeat(4,minmax(0,1fr));margin:10px 0 14px}
+.goal{flex:0 1 190px}

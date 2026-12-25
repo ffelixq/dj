@@ -1,0 +1,29 @@
+/* The Learn screen */
+h3{font-size:17px;margin:14px 0 4px}
+button.text{border:0;padding:4px 0;min-height:32px;font-size:inherit;text-decoration:underline;text-underline-offset:3px}
+.marks summary{font-size:15px}.marks ul{list-style:none;margin:8px 0;padding:0;max-height:300px;overflow-y:auto}.marks li{padding:6px 3px;border-top:1px solid var(--line)}.marks input[type=search]{width:100%}
+#setup .marks .check{font-weight:400}
+.intro{margin:-10px 0 20px}
+.learn{display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:24px 56px;margin-top:20px;align-items:start}
+.learn nav{display:block}
+.lessons{list-style:none;margin:0 0 16px;padding:0}.lessons li{border-top:1px solid var(--line)}
+.lessons button{width:100%;display:flex;justify-content:space-between;gap:12px;text-align:left;border:0;border-radius:0;padding:12px}
+.lessons .state{font-weight:400;font-size:15px}
+article>h2{font-size:28px;margin-bottom:12px;outline:0}article>p{margin-bottom:4px}
+.ask{font-weight:700;margin:14px 0 10px}
+.exercise{display:grid;gap:14px;margin:18px 0;max-width:860px}.exercise .ask{margin:0}
+.exercise .rows{margin:0}.exercise>button:not(.tap){justify-self:start}.exercise .acts select{width:auto}.onward{margin-top:18px}
+.reading{font-size:24px;font-weight:750;font-stretch:112%;line-height:1.2;font-variant-numeric:tabular-nums}
+.result{min-height:3em;font-weight:600}.result[data-good]{padding-left:12px;border-left:4px solid var(--b)}.result[data-good=true]{border-color:var(--a)}
+.tap{min-height:150px;font-size:30px;font-weight:750;background:var(--ink);color:var(--bg);touch-action:manipulation;user-select:none;-webkit-user-select:none}.tap:active{background:var(--a);color:var(--text)}
+.beats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.beat{border:1px solid var(--line);border-radius:4px;padding:10px;text-align:center;font-weight:750;font-size:20px}.beat.on{background:var(--a);border-color:var(--a);color:var(--text)}
+.lanes{width:100%;height:110px;display:block}
+.slide{display:grid;font-weight:600}.exercise input[type=range]{min-height:44px}
+.pair,.mixpair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.mixpair{grid-template-columns:minmax(0,1fr);gap:0}
+.pane{background:var(--b);color:var(--text);padding:14px;display:grid;gap:8px;overflow-wrap:anywhere}.pane.a{background:var(--a)}
+.pane .whole{width:100%;height:70px;display:block;cursor:pointer}.mixpair .wave{width:calc(100% + 28px);margin-inline:-14px;height:80px;display:block}.mixpair .a .wave{margin-bottom:-14px}.mixpair .b .wave{margin-top:-14px}
+.pane :is(button,input):focus-visible,.pane label:has(input:focus-visible){outline-color:var(--text)}
+.mixpair .knobs{grid-template-columns:repeat(4,minmax(0,1fr))}
+.level{position:relative;height:14px;background:var(--soft);margin-top:6px;max-width:420px}.level span{position:absolute;inset:0 auto 0 0;background:var(--a)}.level i{position:absolute;inset:-3px auto -3px 0;width:3px;background:var(--ink)}
+@media(max-width:900px){.learn{grid-template-columns:minmax(0,1fr)}#crowd{grid-template-columns:repeat(2,minmax(0,1fr))}.reply{grid-column:1/-1}}
+@media(max-width:480px){.bar{column-gap:10px}nav button{padding-inline:12px}#crowd .feel{font-size:20px;padding-inline:8px}}

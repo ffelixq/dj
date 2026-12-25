@@ -1,0 +1,29 @@
+/* The Music screen */
+/* Library: filters, song details and playlists */
+input:is([type=text],[type=number]){font:inherit;min-height:44px;width:100%;padding:10px 12px;border:1px solid currentColor;border-radius:4px;background:var(--bg);color:var(--ink)}
+#space{margin-top:12px}
+#silent{font-weight:600;margin-top:4px}
+.filters{grid-template-columns:repeat(5,minmax(0,1fr));align-items:end;margin:4px 0 12px}
+.filters .check{grid-column:span 2;align-self:center}
+#showmore{margin:0 0 32px}
+.panel{grid-column:1/-1;background:var(--soft);border-radius:4px;padding:16px;display:grid;gap:20px}
+.panel h3,#playlists h3{font-size:16px;margin:0 0 8px}
+.panel .fields{grid-template-columns:repeat(3,minmax(0,1fr)) auto;align-items:end}
+.panel .rows{margin:0}
+.names{display:flex;flex-wrap:wrap;gap:8px 20px}
+.names .check{min-height:44px;align-items:center;font-weight:600}
+.twin{grid-column:1/-1;background:var(--soft);border-radius:4px;padding:12px;display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between}
+#playlists{margin:0 0 28px}
+#playlists .rows{margin-bottom:12px}
+#playlists .panel .rows{margin:0}
+label:has(:is([type=text],[type=number]):focus-visible){outline:0}
+#filters summary{display:inline-flex;border:1px solid currentColor;border-radius:4px;padding:8px 16px;margin:8px 0}
+#filters[open] summary{background:var(--soft)}
+#space button{display:block;margin-top:8px;color:var(--ink)}
+#playlists .new{max-width:560px}
+#playlists .new input{flex:1 1 200px;width:auto}
+#playlists .panel{margin-top:4px}
+#playlists .panel .fields{grid-template-columns:minmax(0,1fr) auto auto}
+@media(max-width:900px){.filters{grid-template-columns:repeat(2,minmax(0,1fr))}.panel .fields{grid-template-columns:minmax(0,1fr)}}
+#find .acts{margin-top:12px}
+@media(max-width:700px){#playlists .panel .fields{grid-template-columns:1fr 1fr}#playlists .panel .fields label{grid-column:1/-1}}

@@ -4,16 +4,22 @@
 <meta charset="utf-8">
 <title>DJ app</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="css/event.css">
+<link rel="stylesheet" href="css/music.css">
+<link rel="stylesheet" href="css/mix.css">
+<link rel="stylesheet" href="css/board.css">
+<link rel="stylesheet" href="css/learn.css">
+<link rel="stylesheet" href="css/account.css">
 <script type="module" src="js/app.js"></script>
 </head>
 <body>
-<header class="bar">
+<header class="top">
   <strong class="brand">DJ app</strong>
-  <nav aria-label="Main"><button data-view="event">Event</button><button data-view="music">Music</button><button data-view="booth">Booth</button><button data-view="learn">Learn</button><button data-view="account">Account</button></nav>
-  <p id="note" role="status"></p>
+  <nav aria-label="Main"><button data-view="event">Event</button><button data-view="music">Music</button><button data-view="booth">Mix</button><button data-view="learn">Learn</button><button data-view="account">Account</button></nav>
+  <div class="opt" id="opt"></div>
 </header>
+<p id="note" role="status"></p>
 
 <main>
 <section id="event" hidden>
