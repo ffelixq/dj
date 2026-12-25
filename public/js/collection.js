@@ -81,7 +81,7 @@ export class Collection extends EventTarget {
     return { data, seconds: b.duration };
   }
   async finish(song, data, before) {
-    const r = await analyse(data, song.scale ?? 1); Object.assign(song, r, { added: song.added ?? Date.now() });
+    const r = await analyse(data, song.scale ?? 1); Object.assign(song, r, { added: song.added ?? Date.now(), updated: Date.now() });
     if (!Number.isFinite(song.track.bpm)) throw new Error('No beat was found.');
     await before?.(); await store.put('songs', song); this.songs = [...this.songs.filter(s => s.id !== song.id), song]; this.tell(); return song;
   }
@@ -118,7 +118,7 @@ export class Collection extends EventTarget {
 
   async join(song, other) {
     if (this.inUse(other)) { if (this.inUse(song)) throw new Error('Both songs are on the decks. Merge them after the set.'); [song, other] = [other, song]; }
-    setTogether(this.apart, song, other); merge(song, other); this.songs = this.songs.filter(s => s !== other);
+    setTogether(this.apart, song, other); merge(song, other); song.updated = Date.now(); this.songs = this.songs.filter(s => s !== other);
     await store.put('songs', bare(song)); await store.remove('songs', other.id); await this.keepApart(); await this.lists.swap(other.id, song.id); this.tell();
     await this.improve(song).catch(() => {}); return song;
   }
@@ -130,7 +130,7 @@ export class Collection extends EventTarget {
     const rest = id === playing(song) ? best({ ...song, copies: copiesOf(song).filter(c => c.id !== id) }, { skip: this.failed }) ?? copiesOf(song).find(c => c.id !== id)?.id : null;
     for (const c of [id, rest]) if (c && !studied(song, c)) await this.queue(song.title, () => this.study(song, c));
     if (rest) this.switch(song, rest);
-    const part = split(song, id, this.freeId(id)); setApart(this.apart, song, part); this.songs = [...this.songs, part];
+    const part = split(song, id, this.freeId(id)); setApart(this.apart, song, part); song.updated = part.updated = Date.now(); this.songs = [...this.songs, part];
     await store.put('songs', bare(song)); await store.put('songs', part); await this.keepApart(); this.tell(); return part;
   }
 
@@ -143,7 +143,7 @@ export class Collection extends EventTarget {
   // The beat was read at the wrong speed: study it again at half or double
   rescale(song, by) { return this.queue(song.title, async () => { const { data } = await this.listen(await this.sound(song)); return this.finish({ ...song, scale: (song.scale ?? 1) / by }, data); }); }
   async edit(song, { title, artist, genres }) { song.copies = copiesOf(song); song.by ??= song.copies.find(c => c.id === playing(song))?.artist; Object.assign(song, { title, artist, genres }); await this.save(song); }
-  async save(song) { await store.put('songs', bare(song)); this.tell(); }
+  async save(song) { song.updated = Date.now(); await store.put('songs', bare(song)); this.tell(); }
   async remove(song) {
     await store.remove('songs', song.id); for (const c of copiesOf(song)) if (c.source === 'own') await store.remove('files', c.id);
     this.songs = this.songs.filter(s => s.id !== song.id); await this.lists.swap(song.id); this.tell();

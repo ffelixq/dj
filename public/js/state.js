@@ -14,7 +14,7 @@ export const crowd = new Crowd();
 export const set = new DJSet({ songs: () => music.forEvent(my.event), sound: s => music.sound(s), event: () => ({ ...my.event, crowd: crowd.taps }), prefs: () => my.prefs });
 music.paid = () => my.event.paid; music.inUse = s => [set.now?.item.song.id, set.next?.song.id, set.coming?.next.song.id].includes(s.id);
 music.addEventListener('copy', e => set.cache.delete(e.detail)); // another copy of this song plays from now on
-export const keep = () => { store.put('settings', my.event, 'event'); store.put('settings', my.prefs, 'prefs'); if (set.now) set.suggest(); };
+export const keep = () => { store.put('settings', my.event, 'event'); store.put('settings', my.prefs, 'prefs'); if (set.now) set.suggest(); globalThis.dispatchEvent?.(new Event('saved')); };
 export async function open() { await music.open(); for (const k of ['event', 'prefs']) Object.assign(my[k], await store.get('settings', k)); }
 
 // Screens register themselves here, so they can open each other without importing each other

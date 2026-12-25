@@ -6,8 +6,10 @@ import './screen-music.js';
 import './screen-booth.js';
 import './screen-crowd.js';
 import './screen-learn.js';
+import { startAccount } from './screen-account.js';
 
 document.querySelectorAll('[data-view]').forEach(b => { b.onclick = () => view(b.dataset.view); });
 window.djApp = { set, music, my, crowd }; // for tests
 try { await open(); } catch { say('This browser is not saving data, so your library will be lost when you close the page. Try leaving private mode.'); }
 view(music.songs.length ? 'booth' : 'event');
+startAccount();

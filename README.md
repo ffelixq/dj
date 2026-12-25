@@ -15,6 +15,9 @@ Open http://localhost:4173. Run the tests with `npm test`.
 - `MUSIC_SOURCES` lists the music platforms to use, separated by commas: `jamendo`, `openverse`, `wikimedia`, `ccmixter`. Without it, only verified ones are used, which today is `jamendo`.
 - `APP_CONTACT` is a web address or email sent to the platforms so they can reach you. Wikimedia asks for one. Set it before switching on `wikimedia` or `openverse`.
 
+- `ACCOUNTS_DB` is the file for accounts when you run the app on a computer. Without it, `accounts.local.sqlite` in this folder is used. Accounts need Node 22.5 or later, and stay off without it.
+- `APP_ORIGIN` (optional) is the full address of the app, such as `https://example.com`. Passkeys belong to one address, so set it once there is a final one.
+
 ## How it goes live
 
 Cloudflare rebuilds the app after every merge to `main`, using `wrangler.jsonc`. It runs the tests first. The settings above are kept in Cloudflare, never in this repository.
@@ -25,6 +28,8 @@ Cloudflare rebuilds the app after every merge to `main`, using `wrangler.jsonc`.
 | --- | --- |
 | `worker.mjs` | The server: passcode, song search and song sound. `server.mjs` runs it on a computer |
 | `library/` | `sources.mjs` connects to music platforms, `api.mjs` answers searches and sends sound |
+| `accounts.mjs`, `passkey.mjs` | Optional accounts: passkeys, sessions and sync. Needs a Cloudflare D1 database bound as `DB`, set up with `migrations/`. `local-db.mjs` stands in for it on a computer |
+| `public/js/account.js`, `sync.js`, `screen-account.js` | The Account screen and copying the library between devices. Sound files are never sent |
 | `public/js/analyse.js` | Finds the beat, bars, parts, key and energy |
 | `public/js/choose.js` | Ranks the next songs, cuts and transitions |
 | `public/js/mixer.js`, `stretch.js` | The two decks, transitions and speed matching |

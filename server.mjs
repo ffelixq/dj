@@ -2,6 +2,7 @@
 import { createServer } from 'node:http';
 import { readFile, readdir } from 'node:fs/promises';
 import { Readable } from 'node:stream';
+import { fileURLToPath } from 'node:url';
 import { pipeline } from 'node:stream/promises';
 import worker from './worker.mjs';
 
@@ -30,5 +31,7 @@ export function app(env) {
 if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).href) {
   const port = Number(process.env.PORT) || 4173, host = process.env.HOST || '127.0.0.1';
   if (host !== '127.0.0.1' && !process.env.APP_PASSCODE) { console.error('Set APP_PASSCODE before opening this app to other people.'); process.exit(1); }
-  app({ JAMENDO_CLIENT_ID: process.env.JAMENDO_CLIENT_ID, MUSIC_SOURCES: process.env.MUSIC_SOURCES, APP_CONTACT: process.env.APP_CONTACT, APP_PASSCODE: process.env.APP_PASSCODE, OPEN: !process.env.APP_PASSCODE }).listen(port, host, () => console.log(`DJ app: http://localhost:${port}`));
+  // Accounts are kept in a file next to this one. They need Node 22.5 or later, and stay off without it.
+  let DB; try { DB = (await import('./local-db.mjs')).localDb(process.env.ACCOUNTS_DB || fileURLToPath(new URL('./accounts.local.sqlite', import.meta.url))); } catch (e) { console.error('Accounts are off:', e.message); }
+  app({ DB, JAMENDO_CLIENT_ID: process.env.JAMENDO_CLIENT_ID, MUSIC_SOURCES: process.env.MUSIC_SOURCES, APP_CONTACT: process.env.APP_CONTACT, APP_PASSCODE: process.env.APP_PASSCODE, OPEN: !process.env.APP_PASSCODE }).listen(port, host, () => console.log(`DJ app: http://localhost:${port}`));
 }

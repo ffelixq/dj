@@ -161,3 +161,22 @@ article>h2{font-size:28px;margin-bottom:12px;outline:0}article>p{margin-bottom:4
 .level{position:relative;height:14px;background:var(--soft);margin-top:6px;max-width:420px}.level span{position:absolute;inset:0 auto 0 0;background:var(--a)}.level i{position:absolute;inset:-3px auto -3px 0;width:3px;background:var(--ink)}
 @media(max-width:900px){.learn{grid-template-columns:minmax(0,1fr)}#crowd{grid-template-columns:repeat(2,minmax(0,1fr))}.reply{grid-column:1/-1}}
 @media(max-width:480px){.bar{column-gap:10px}nav button{padding-inline:12px}#crowd .feel{font-size:20px;padding-inline:8px}}
+/* Accounts, privacy and licences */
+nav{flex-wrap:wrap}
+.foot{display:flex;gap:8px 24px;flex-wrap:wrap;padding:16px max(16px,2.5vw);border-top:1px solid var(--line);font-size:15px}
+.foot a{display:inline-flex;align-items:center;min-height:44px}
+input[type=text]{font:400 16px/1.2 Archivo,Arial,sans-serif;min-height:44px;width:100%;padding:10px 16px;border:1px solid currentColor;border-radius:4px;background:var(--bg);color:inherit}
+#account h3{font-size:17px;margin:20px 0 4px}
+#account .two{margin-top:20px}
+.part{padding:20px 0;border-top:1px solid var(--line)}
+.part .acts,.part form{margin-top:14px}
+.part form button{justify-self:start}
+.code{background:var(--soft);border-radius:4px;padding:20px;margin:16px 0}
+.code .acts{margin-top:14px}
+#code{font:700 22px/1.5 ui-monospace,Menlo,Consolas,monospace;margin:14px 0;overflow-wrap:anywhere;user-select:all}
+#account [tabindex="-1"]:focus{outline:none}
+.page{max-width:760px;margin:auto;padding:24px 16px 48px}
+.page h2{margin-top:32px}.page p,.page li{margin-bottom:10px}
+.page table{width:100%;border-collapse:collapse;margin:12px 0}
+.page :is(th,td){text-align:left;vertical-align:top;padding:10px 12px 10px 0;border-top:1px solid var(--line)}
+.todo{background:var(--soft);padding:14px;border-radius:4px;font-weight:600}

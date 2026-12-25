@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Privacy, DJ app</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="bar"><strong class="brand">DJ app</strong><a href="/">Back to the app</a></header>
+<main class="page">
+<h1>Privacy</h1>
+<p>You can use the app without an account. Then your music and settings stay in your browser, and the app’s server keeps nothing about you in its database. An account is optional and lets your devices share a library. There are no ads and no tracking tools.</p>
+
+<h2>What is kept in this browser</h2>
+<ul>
+<li>Your own sound files. They are never uploaded.</li>
+<li>Your song list: titles, artists, credits, favourites, and what the app worked out about each song, such as its speed, key and parts.</li>
+<li>Your event, your mixing preferences, and a count of the kinds of cut you choose.</li>
+<li>If you use an account: its ID, notes about what has been synced, and a sign-in cookie.</li>
+</ul>
+<p>To remove it, open Account and choose Clear this browser. Clearing the site’s data in your browser settings does the same.</p>
+
+<h2>What an account adds</h2>
+<p>If you create an account, this is kept in a database at Cloudflare, the company that runs our server:</p>
+<table>
+<tr><th scope="col">What</th><th scope="col">Why</th></tr>
+<tr><td>The name you choose, a random account ID, and the date you joined</td><td>To show whose account it is. It does not have to be your real name.</td></tr>
+<tr><td>For each passkey: its ID, its public key, a use counter, whether it can be shared between devices, and when it was added and last used</td><td>To let you sign in. Your fingerprint, face and screen lock never leave your device.</td></tr>
+<tr><td>A scrambled copy (a hash) of your recovery code, and when it was made</td><td>To check the code if you use it. We cannot read the code back.</td></tr>
+<tr><td>For each sign-in: a scrambled copy of its cookie, which passkey was used, when it started, when it ends, and when you last confirmed it was you</td><td>To keep you signed in. A sign-in ends after 60 days.</td></tr>
+<tr><td>Your song list, event and preferences, as listed above, with the time each one changed. This includes the titles and artists of your own files, but not the files.</td><td>To copy them to your other devices.</td></tr>
+<tr><td>A note that a song was removed, with its ID</td><td>So it is removed from your other devices too.</td></tr>
+<tr><td>How many items you have saved and their total size</td><td>To keep each account within its limit.</td></tr>
+</table>
+<p>While you create an account or sign in, a one-time code for that step is also kept. It stops working after five minutes and is deleted when it is used, or the next time someone starts one of these steps. We do not ask for an email address, phone number or password.</p>
+
+<h2>Who else receives something</h2>
+<ul>
+<li><strong>Cloudflare</strong> runs the server, so every request passes through it, with your internet address. The app uses that address, in memory only, to slow down repeated tries. Cloudflare may keep its own records, and may store data outside Singapore. See <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare’s privacy policy</a>.</li>
+<li><strong>Jamendo</strong> receives your searches and the ID of each song you load. Our server asks on your behalf, so Jamendo sees our server and not your browser. If you open a link to Jamendo, your browser goes there directly.</li>
+<li><strong>Google</strong> supplies the lettering on these pages. Your browser asks Google for it directly, so Google sees your internet address and basic facts about your browser. See <a href="https://policies.google.com/privacy">Google’s privacy policy</a>.</li>
+<li><strong>Your password manager</strong>, such as the one in your phone or browser, may keep your passkey and copy it between your devices.</li>
+</ul>
+
+<h2>Seeing, changing and deleting your data</h2>
+<ul>
+<li>Download my data, on the Account screen, gives you a file with everything in your account except the scrambled codes, which are only used for checking.</li>
+<li>Delete my account removes every row about you from the database straight away. Cloudflare keeps a rolling history that lets the owner restore the database to a point in the last 7 days, or 30 days on a paid plan. Your deleted data stays in that history until it runs out.</li>
+<li>Deleting the account does not clear your browsers, and signing out does not delete the account.</li>
+</ul>
+
+<h2>Your rights in Singapore</h2>
+<p>Under Singapore’s Personal Data Protection Act, you can generally ask an organisation what personal data it holds about you and how it has been used, ask for mistakes to be corrected, and withdraw your consent. There are some exceptions. The <a href="https://www.pdpc.gov.sg">Personal Data Protection Commission</a> explains these rights and takes questions and complaints.</p>
+
+<h2>Contact</h2>
+<p class="todo">To do before a public launch: the owner of this app must add a name and a way to contact them about personal data here.</p>
+
+<p class="quiet">Last changed on 25 December 2026.</p>
+</main>
+<footer class="foot"><a href="privacy.html">Privacy</a><a href="licences.html">Music licences</a></footer>
+</body>
+</html>
