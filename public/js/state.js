@@ -1,15 +1,17 @@
 // What the whole app shares: the library, the set that is playing, and the DJ's event and preferences.
 import { EVENTS } from './choose.js';
 import { Collection } from './collection.js';
+import { Crowd } from './crowd.js';
 import { DJSet } from './set.js';
 import * as store from './store.js';
 
 export const my = {
-  event: { type: 'party', age: 'mixed', genres: [...EVENTS.party.genres], avoid: [], shape: 'build', minutes: 60, paid: false },
+  event: { type: 'party', age: 'mixed', genres: [...EVENTS.party.genres], avoid: [], shape: 'build', minutes: 60, paid: false, dare: 'balanced', clean: false },
   prefs: { style: 'auto', bars: '', play: 'medium', tempo: '8', learned: {}, sink: '' },
 };
 export const music = new Collection();
-export const set = new DJSet({ songs: () => music.forEvent(my.event), sound: s => music.sound(s), event: () => my.event, prefs: () => my.prefs });
+export const crowd = new Crowd();
+export const set = new DJSet({ songs: () => music.forEvent(my.event), sound: s => music.sound(s), event: () => ({ ...my.event, crowd: crowd.taps }), prefs: () => my.prefs });
 music.paid = () => my.event.paid; music.inUse = s => [set.now?.item.song.id, set.next?.song.id, set.coming?.next.song.id].includes(s.id);
 music.addEventListener('copy', e => set.cache.delete(e.detail)); // another copy of this song plays from now on
 export const keep = () => { store.put('settings', my.event, 'event'); store.put('settings', my.prefs, 'prefs'); if (set.now) set.suggest(); };

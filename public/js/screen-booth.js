@@ -1,6 +1,7 @@
 // The Booth screen: the two decks, the next songs and the cuts.
 import { at } from './analyse.js';
 import { Line } from './mixer.js';
+import { whys } from './screen-crowd.js';
 import { keep, music, my, screens, set, view } from './state.js';
 import { $, credit, facts, h, say, sentence, time } from './ui.js';
 import { DOWNLOAD } from './stems.js';
@@ -63,7 +64,7 @@ function booth() {
 function ideas() {
   const box = $('ideas'); if (!set.now) { box.replaceChildren(h('div', { className: 'empty' }, h('h2', {}, set.state === 'loading' ? 'Getting the first song ready' : 'Nothing is playing yet'), h('p', {}, music.songs.length ? 'Press Play and the app picks an opening song for your event, or choose one from Music.' : 'Set up your event and the app can build a set for you, or add your own music.'), h('div', { className: 'acts' }, h('button', { onclick: () => view('event') }, 'Set up the event'), h('button', { onclick: () => view('music') }, 'Add music')))); return; }
   const list = set.list.filter(p => p.song.id !== set.next?.song.id && !p.song.broken).slice(0, 5);
-  box.replaceChildren(h('h2', {}, 'Best next songs'), list.length ? h('ol', { className: 'rows' }, list.map(p => h('li', {}, h('div', {}, h('div', { className: 't' }, p.song.title), h('div', { className: 'quiet' }, `${p.song.artist || 'Your file'}. ${facts(p.song)}`), h('div', {}, sentence(p.reasons))), h('button', { disabled: set.busy, onclick: () => set.choose(p.song), ariaLabel: `Use ${p.song.title} next` }, 'Use next')))) : h('div', { className: 'empty' }, h('p', {}, 'No other song fits right now. Add more music, or allow a larger speed change.'), h('div', { className: 'acts' }, h('button', { onclick: () => view('music') }, 'Add music'))));
+  box.replaceChildren(h('h2', {}, 'Best next songs'), list.length ? h('ol', { className: 'rows' }, list.map(p => h('li', {}, h('div', {}, h('div', { className: 't' }, p.song.title), h('div', { className: 'quiet' }, `${p.song.artist || 'Your file'}. ${facts(p.song)}`), h('div', {}, sentence(p.reasons)), whys(p)), h('button', { disabled: set.busy, onclick: () => set.choose(p.song), ariaLabel: `Use ${p.song.title} next` }, 'Use next')))) : h('div', { className: 'empty' }, h('p', {}, 'No other song fits right now. Add more music, or allow a larger speed change.'), h('div', { className: 'acts' }, h('button', { onclick: () => view('music') }, 'Add music'))));
 }
 function chosen() {
   const box = $('chosen'), n = set.next; if (!set.now) { box.replaceChildren(); return; }
