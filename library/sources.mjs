@@ -12,13 +12,16 @@ async function json(url, signal, fetcher) {
   return r.json();
 }
 const num = v => Number(v) || null;
+// Jamendo sends names as they stand in a web page, sometimes twice over: "Tom &amp;amp; Ann"
+const SIGNS = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", '#39': "'", '#039': "'" };
+export const plain = s => { s = String(s ?? ''); for (let i = 0; i < 2; i++) s = s.replace(/&(amp|lt|gt|quot|apos|#0?39);/g, (_, n) => SIGNS[n]); return s; };
 
 export const jamendo = (clientId, fetcher = fetch) => {
   const ask = async (params, signal) => {
     const q = new URLSearchParams({ client_id: clientId, format: 'json', include: 'musicinfo', audioformat: 'mp32', ...params });
     const d = await json(`https://api.jamendo.com/v3.0/tracks/?${q}`, signal, fetcher);
     if (d.headers?.status !== 'success') throw new Error(d.headers?.error_message || 'Jamendo refused the request');
-    return d.results.map(t => ({ key: `jamendo:${t.id}`, source: 'jamendo', title: t.name, artist: t.artist_name, seconds: num(t.duration), isrc: null, year: num(String(t.releasedate ?? '').slice(0, 4)),
+    return d.results.map(t => ({ key: `jamendo:${t.id}`, source: 'jamendo', title: plain(t.name), artist: plain(t.artist_name), seconds: num(t.duration), isrc: null, year: num(String(t.releasedate ?? '').slice(0, 4)),
       audio: t.audio, page: t.shareurl, licence: readLicence(t.license_ccurl), licenceUrl: t.license_ccurl, genres: t.musicinfo?.tags?.genres ?? [], kbps: 192 })); // mp32 has a varying bit rate, about 192
   };
   return {

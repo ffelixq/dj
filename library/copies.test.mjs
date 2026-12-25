@@ -67,3 +67,8 @@ test('must-play songs are lifted, say so, and stop once played', () => {
   const now = song('now'), a = song('a'), b = song('b', { mustPlay: true }), go = played => rank([now, a, b], { song: now, track, exit: 16, through: 0, played }, { type: 'party', genres: [], avoid: [] }, {});
   const r = go([now]); assert.equal(r[0].song.id, 'b'); assert.match(r[0].reasons[0], /must-play/); assert.deepEqual(go([now, b]).map(p => p.song.id), ['a']);
 });
+
+test('Jamendo names are shown without web page codes', async () => {
+  const { plain } = await import('./sources.mjs');
+  assert.equal(plain('Tom &amp;amp; Ann'), 'Tom & Ann'); assert.equal(plain('Don&#039;t &lt;3'), "Don't <3"); assert.equal(plain('R&B'), 'R&B');
+});

@@ -60,6 +60,8 @@ function lasting() {
   const e = my.event, fit = set.songs().filter(s => s.track && !s.hidden && !e.avoid.some(g => hasGenre(s, g)) && !(e.paid && s.licence?.commercial === false) && !(e.clean && isExplicit(s)));
   return Math.round(fit.reduce((n, s) => n + leave(s.track, 0, my.prefs.play) * s.track.bar, 0) / 60);
 }
+// How many new songs to add: enough to fill the set, between 10 and 40, because each one is downloaded and studied
+const needed = () => Math.max(10, Math.min(40, Math.ceil((Number(my.event.minutes) - lasting()) / { short: 1, medium: 2, long: 3, full: 3.5 }[my.prefs.play])));
 $('build').onclick = async () => {
   const b = $('build'); if (making) return; b.disabled = true; b.textContent = 'Building your set'; set.auto = true; my.event.playlist = null; // a built set uses the whole library
   let added = 0; const missed = [];
@@ -71,7 +73,7 @@ $('build').onclick = async () => {
     // The genre that found a song is kept, because Jamendo does not always list it
     for (let i = 0; i < 40; i++) lists.forEach((l, k) => { const s = l.value?.[i]; if (s && !(my.event.clean && isExplicit(s)) && !found.some(f => f.id === s.id) && !music.twin({ ...s, key: s.id })) found.push({ ...s, genres: [...new Set([...s.genres, wanted[k]])] }); });
     if (!found.length && music.songs.length < 2) throw new Error(lists.find(l => l.reason)?.reason.message ?? 'No songs were found. Choose other genres, or add your own files.');
-    const some = found.slice(0, 10), next = s => progress(`Adding song ${some.indexOf(s) + 1} of ${some.length}`, `${s.title}${s.artist ? ` by ${s.artist}` : ''}${music.songs.length < 2 ? '. The music starts when two songs are ready.' : ''}`, some.indexOf(s), some.length);
+    const some = found.slice(0, needed()), next = s => progress(`Adding song ${some.indexOf(s) + 1} of ${some.length}`, `${s.title}${s.artist ? ` by ${s.artist}` : ''}${music.songs.length < 2 ? '. The music starts when two songs are ready.' : ''}`, some.indexOf(s), some.length);
     if (some.length) next(some[0]); await begin();
     for (const s of some) { next(s); try { if (await music.addFound(s)) added++; } catch (e) { missed.push(`Skipped ${s.title}. ${e.message}`); } await begin(); if (set.now) set.suggest(); }
     if (!started) throw new Error(`Only ${counted(music.songs.length)} could be added, and a set needs two. ${missed[0] ?? 'Choose other genres, or add your own files.'}`);
