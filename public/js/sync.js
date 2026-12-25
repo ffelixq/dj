@@ -72,12 +72,16 @@ export class Sync extends EventTarget {
 
   // Works out what changed in this browser since the last look
   async notice(st) {
+    // Another tab may have saved newer playlists or settings, and an old view of them must not count as a change
+    for (const k in ONE_DEVICE) Object.assign(this.my[k], await this.store.get('settings', k));
+    if (this.music.lists) this.music.lists.all = await this.store.get('settings', 'playlists') ?? this.music.lists.all;
+    if (this.music.apart) this.music.apart = new Set(await this.store.get('settings', 'apart') ?? this.music.apart);
     for (const id of Object.keys(st.away)) if (this.here(id)) { // the file was added here too, so take what the other device knew about it
       const { data, updated } = st.away[id]; await this.place({ ...await unpack(data), updated }); st.sent[id] = updated; delete st.away[id]; this.changed = true;
     }
     for (const id of Object.keys(st.sent)) if (id.startsWith('song/') && !this.here(id) && !st.away[id] && !st.gone[id] && !await this.store.get('songs', id.slice(5))) { if (st.parted[id]) delete st.parted[id]; else st.gone[id] = this.now(); delete st.sent[id]; }
     for (const s of this.music.songs) if (st.gone['song/' + s.id] <= this.time(s)) delete st.gone['song/' + s.id]; // added again
-    const notes = this.notes(); for (const [id, t] of Object.entries(notes)) if (st.text[id] !== t) { st.time[id] = st.text[id] === undefined && !st.seq && id.startsWith('setting/') ? 1 : this.now(); st.text[id] = t; delete st.gone[id]; } // settings already in the account win over a new device's
+    const notes = this.notes(); for (const [id, t] of Object.entries(notes)) if (st.text[id] !== t) { st.time[id] = st.text[id] === undefined && !st.seq ? 1 : this.now(); st.text[id] = t; delete st.gone[id]; } // settings already in the account win over a new device's
     if (this.music.lists) for (const id of Object.keys(st.text)) if (id.startsWith('playlist/') && !(id in notes)) { if (st.sent[id]) st.gone[id] = this.now(); delete st.text[id]; delete st.time[id]; delete st.sent[id]; }
     this.tellAll();
   }
@@ -97,6 +101,10 @@ export class Sync extends EventTarget {
       if (st.gone[r.id] > when) return; delete st.gone[r.id];
       if (r.deleted) { if (r.id.startsWith('playlist/') && now) await this.putNote(r.id, null); delete st.text[r.id]; delete st.time[r.id]; delete st.sent[r.id]; return; }
       if (!r.id.startsWith('playlist/') && !(r.id in this.notes())) return; // from a newer version of the app
+      if (now && now !== r.data && st.time[r.id] === 1 && r.id.startsWith('playlist/')) { // first sync here: keep the songs of both
+        const theirs = JSON.parse(r.data), songs = [...new Set([...theirs.songs, ...JSON.parse(now).songs])];
+        if (songs.length > theirs.songs.length) { const text = JSON.stringify({ ...theirs, songs }); await this.putNote(r.id, text); st.text[r.id] = text; st.time[r.id] = this.now(); delete st.sent[r.id]; return; }
+      }
       if (now !== r.data) await this.putNote(r.id, r.data); const text = this.notes()[r.id]; if (text === undefined) return; st.text[r.id] = text; st.time[r.id] = st.sent[r.id] = when; return;
     }
     const have = this.here(r.id), mine = have ? this.time(have) : 0;
@@ -110,6 +118,8 @@ export class Sync extends EventTarget {
     if (mine > when) { delete st.sent[r.id]; return; }
     if (mine < when) {
       const song = { ...await unpack(r.data), updated: when };
+      // Your own file was added here and the account does not know yet: keep it with the newer record, and send that back
+      if (have && mine > (st.sent[r.id] ?? 0)) { const extra = copies(have).filter(c => c.source === 'own' && !copies(song).some(q => q.id === c.id)); if (extra.length) { song.copies = [...copies(song), ...extra]; song.updated = Math.max(this.now(), when + 1); } }
       if (!have && onlyOwn(song)) { st.away[r.id] = { data: r.data, updated: when, about: { title: song.title, artist: song.artist } }; st.sent[r.id] = when; return; }
       if (this.here(r.id) !== have || have && this.time(have) !== mine) { delete st.sent[r.id]; return; } await this.place(song);
       // The other device may play a different copy because it lacks your file. Here, the best copy can play again.
@@ -119,7 +129,7 @@ export class Sync extends EventTarget {
   }
 
   async push(st) {
-    const todo = [...Object.keys(st.text).map(id => ({ id, when: st.time[id], title: 'a playlist or setting', data: async () => st.text[id] })), ...Object.entries(st.gone).map(([id, when]) => ({ id, when, deleted: true })),
+    const todo = [...Object.entries(st.gone).map(([id, when]) => ({ id, when, deleted: true })), ...Object.keys(st.text).map(id => ({ id, when: st.time[id], title: 'a playlist or setting', data: async () => st.text[id] })),
       ...this.music.songs.map(s => ({ id: 'song/' + s.id, when: this.time(s), title: s.title, data: () => pack(s) }))].filter(r => r.deleted || !st.parted[r.id] && r.when > (st.sent[r.id] ?? 0));
     this.big = []; let batch = [], size = 0;
     const send = async () => {
@@ -130,7 +140,7 @@ export class Sync extends EventTarget {
     };
     for (const r of todo) {
       if (!r.deleted) { r.text = await r.data(); if (r.text.length > MOST.record) { this.big.push(r.title); continue; } }
-      if (batch.length >= MOST.records || size + (r.text?.length ?? 0) > MOST.size) await send();
+      if (batch.length >= MOST.records || batch.length && batch[0].deleted && !r.deleted ||  size + (r.text?.length ?? 0) > MOST.size) await send();
       batch.push(r); size += r.text?.length ?? 0;
       if (todo.length > MOST.records) this.set('busy', `Syncing, ${todo.length - todo.indexOf(r)} to go`);
     }

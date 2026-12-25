@@ -68,14 +68,14 @@ export class Board extends EventTarget {
 
   // Opening and closing wait for each other, so quick taps cannot mix them up
   open() { this.wanted = true; return this.job = this.job.then(() => this.take()).catch(e => { this.waiting = ''; this.say(`The board could not start. ${e.message}`); this.tell(); }); }
-  close() { this.wanted = false; this.release(); return this.job = this.job.then(() => this.give()).catch(e => { this.silence(); this.on = false; this.set.board = false; this.say(`The set could not carry on by itself. ${e.message}`); }); }
+  close() { this.wanted = false; this.release(); return this.job = this.job.then(() => this.give()).catch(e => { this.silence(); this.on = false; this.set.board = false; this.autoBack(); this.say(`The set could not carry on by itself. ${e.message}`); }); }
 
   async take() {
-    const { set } = this; if (this.on || !this.wanted) return; const auto = set.auto; set.auto = false; set.hush?.();
+    const { set } = this; if (this.on || !this.wanted) return; const auto = this.auto ||= set.auto; set.auto = false; set.hush?.();
     const starting = () => set.state === 'playing' && set.now && set.now.line.start > set.clock - .06; // a song that was just given back has to be under way first
     while (this.wanted && (set.state === 'loading' || set.coming && set.coming.style !== 'hand' || starting())) { this.waiting = set.state === 'loading' ? 'The first song is loading. The board is ready in a moment.' : set.coming ? 'A mix is running. You can play as soon as it finishes.' : ''; this.tell(); await new Promise(ok => setTimeout(ok, 60)); }
-    if (!this.wanted) { this.waiting = ''; return; }
-    const paused = set.state === 'paused'; if (!set.now) await set.open(); await this.build(); if (!this.wanted || set.coming && set.coming.style !== 'hand') { this.waiting = ''; return this.wanted ? this.take() : undefined; }
+    if (!this.wanted) { this.waiting = ''; this.autoBack(); return; }
+    const paused = set.state === 'paused'; if (!set.now) await set.open(); await this.build(); if (!this.wanted || set.coming && set.coming.style !== 'hand') { this.waiting = ''; return this.wanted ? this.take() : this.autoBack(); }
     const { mix, ctx } = set, sr = ctx.sampleRate; this.decks = [blank(), blank()]; this.on = true; clearTimeout(this.tidy); this.turn = set.turn; this.mixing = null; this.state = null;
     this.decks.forEach((d, i) => { const k = set.knobs?.[KEYS[i]]; if (k) { for (const q of ['high', 'mid', 'low']) d.eq[q] = d.was[q] = eqKnob(k[q]); d.volume = k.volume; } for (const q of ['high', 'mid', 'low']) mix.set(KEYS[i], q, eqLevel(d.eq[q])); });
     const voices = [set.now, set.coming?.voice].filter(Boolean), hand = set.coming, planned = set.next, exit = set.exit;
@@ -93,19 +93,21 @@ export class Board extends EventTarget {
     if (hand && voices[1]) this.send({ do: 'sync', d: 1 - this.lead, on: true, soft: true });
     if (paused) { set.state = 'playing'; await ctx.resume(); }
     this.waiting = ''; clearInterval(this.timer); this.timer = setInterval(() => this.tick(), 100); this.sing(); this.voices(); set.tell(); this.tell();
-    if (auto) this.say('Auto is off while you play. You have the decks now.');
+    if (auto) this.say('Auto waits while you play. You have the decks now.');
     if (!set.now) { const s = opener(set.songs(), set.event()); if (!s) { this.say('Add some songs in Music first.'); return; } await this.load(0, s, { place: 0 }); if (this.on && this.wanted) this.ready(1); }
     else if (!voices[1]) planned ? this.load(1 - this.lead, planned.song, { cut: planned.cuts[planned.cut] }) : this.ready(1 - this.lead);
   }
   // What the rest of the app sees as the playing song while the board is open
   lent(i) { const d = this.decks[i], { set } = this, t = d.item.track; set.now = { deck: KEYS[i], item: d.item, line: new Hand(this, i), part: 'full', want: 'full', over: 0, ended: false, board: true, level: evened(t), stop: () => this.silence() }; set.entry = Math.max(0, Math.round((this.place(i) - t.start) / t.bar)); set.exit = Math.max(leave(t, set.entry, set.prefs().play), Math.min(t.n, set.entry + 8)); }
 
+  autoBack() { if (this.auto) this.set.auto = true; this.auto = false; }
+
   async give() {
     const { set, ctx } = this; if (!this.on) return; if (this.wanted) return;
     clearInterval(this.timer); this.stopMix(); const mine = () => set.turn === this.turn;
     this.decks.forEach((d, i) => this.send({ do: 'drop', d: i }, { do: 'bend', d: i, by: 0 }, { do: 'loop', d: i }, { do: 'echo', d: i, on: false }, { do: 'filter', d: i, on: false }, { do: 'cancel', tag: 'mix' }));
     if (ctx.state === 'running') await new Promise(ok => setTimeout(ok, 110 + Math.max(0, ...this.decks.map(d => ((d.due ?? 0) - this.frame) / ctx.sampleRate * 1000)))); this.leaveCue();
-    const end = () => { this.on = false; for (const n of ['deck-a', 'deck-b']) set.stems.drop(n); for (const d of this.decks) if (d.item && d.item !== set.now?.item && d.item !== set.next?.item) d.item.vox = d.item.voxTails = null; clearTimeout(this.tidy); this.tidy = setTimeout(() => { if (!this.on) for (let i = 0; i < 2; i++) this.send({ do: 'load', d: i, id: 0, len: 0, bar: 1e5, start: 0, level: 0 }); }, 1500); this.tell(); };
+    const end = () => { this.on = false; for (const n of ['deck-a', 'deck-b']) set.stems.drop(n); for (const d of this.decks) if (d.item && d.item !== set.now?.item && d.item !== set.next?.item) d.item.vox = d.item.voxTails = null; this.autoBack(); clearTimeout(this.tidy); this.tidy = setTimeout(() => { if (!this.on) for (let i = 0; i < 2; i++) this.send({ do: 'load', d: i, id: 0, len: 0, bar: 1e5, start: 0, level: 0 }); }, 1500); this.tell(); };
     if (!mine() || !set.now) { this.silence(); set.board = false; this.knobsBack(); set.mix?.handsOff(); end(); set.tell(); return; }
     const i = this.lead, d = this.decks[i], o = this.decks[1 - i], k = KEYS[i], sr = ctx.sampleRate, { mix } = set; if (!d.counted) this.count(i);
     if (this.place(i) > d.item.buffer.duration - 1) { set.stop(); this.knobsBack(); end(); set.say('The set has finished.'); return; }
@@ -141,7 +143,7 @@ export class Board extends EventTarget {
   async load(i, song, { cut = null, place = null, sync = true } = {}) {
     const d = this.decks[i], { set } = this; if (d.playing && (i === this.lead || loudness(d, i, this.x) > .05)) { this.say(`${d.song.title} is playing on the ${SIDES[i]} deck. Pause it first, or load the other deck.`); return false; }
     const me = d.loading = { song }; this.tell(); let item;
-    try { item = await set.load(song); } catch (e) { if (d.loading === me && this.decks[i] === d) { d.loading = null; song.broken = true; this.say(`Could not load ${song.title}. ${e.message}`); this.tell(); } return false; }
+    try { item = await set.load(song); } catch (e) { if (d.loading === me && this.decks[i] === d) { d.loading = null; set.fault(song); this.say(`Could not load ${song.title}. ${e.message}`); this.tell(); } return false; }
     const gone = () => d.loading !== me || !this.on || this.decks[i] !== d; if (gone()) return false;
     if (d.playing) { this.send({ do: 'play', d: i, on: false }); await new Promise(ok => setTimeout(ok, 40)); if (gone()) return false; } if (this.mixing) this.stopMix();
     const old = d.item; if (old && old !== item && old !== this.decks[1 - i].item) old.vox = old.voxTails = null;

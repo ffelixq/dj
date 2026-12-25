@@ -13,7 +13,12 @@ export const music = new Collection();
 export const crowd = new Crowd();
 export const set = new DJSet({ songs: () => music.forEvent(my.event), sound: s => music.sound(s), event: () => ({ ...my.event, crowd: crowd.taps }), prefs: () => my.prefs });
 music.paid = () => my.event.paid; music.inUse = s => [set.now?.item.song.id, set.next?.song.id, set.coming?.next.song.id].includes(s.id);
-music.addEventListener('copy', e => set.cache.delete(e.detail)); // another copy of this song plays from now on
+// Another copy of this song plays from now on, or its beat was studied again
+music.addEventListener('copy', ({ detail: id }) => {
+  set.cache.delete(id); const n = set.next, song = music.songs.find(s => s.id === id); if (n?.song.id !== id || set.busy || set.board || !song) return;
+  set.clear(); set.suggest(); set.choose(song, { byApp: n.byApp });
+});
+globalThis.addEventListener?.('online', () => set.online());
 export const keep = () => { store.put('settings', my.event, 'event'); store.put('settings', my.prefs, 'prefs'); if (set.now) set.suggest(); globalThis.dispatchEvent?.(new Event('saved')); };
 export async function open() { await music.open(); for (const k of ['event', 'prefs']) Object.assign(my[k], await store.get('settings', k)); }
 

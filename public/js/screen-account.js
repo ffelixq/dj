@@ -8,6 +8,8 @@ import { $, h, say } from './ui.js';
 let part = 'sync', me = null, trouble = '', code = '', stranger = false, busy = false, typed = { name: '', code: '' };
 const tabs = 'BroadcastChannel' in globalThis ? new BroadcastChannel('dj-account') : null;
 const sync = new Sync({ store, music, my, api: account.api, shown() { tabs?.postMessage('library'); if (set.now) set.suggest(); if (!$('event').hidden && !$('event').contains(document.activeElement)) screens.event(); } });
+// Another tab may be open. It reads playlists and settings again, so neither tab saves old ones over new ones.
+if (tabs) { music.addEventListener('kept', () => tabs.postMessage('library')); addEventListener('saved', () => tabs.postMessage('library')); }
 const date = t => new Date(t).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' });
 const when = t => new Date(t).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 const songs = n => `${n} ${n === 1 ? 'song' : 'songs'}`;

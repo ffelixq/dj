@@ -9,7 +9,7 @@ const WHY = { instrumental: 'The old song loses its singing first, so two singer
 export class DJSet extends EventTarget {
   // songs(): the library. sound(song): its audio as an ArrayBuffer. event() and prefs(): the DJ's settings.
   constructor({ songs, sound, event, prefs, context = () => new AudioContext({ latencyHint: 'interactive', sampleRate: 44100 }), stems = new Stems() }) {
-    super(); Object.assign(this, { songs, sound, event, prefs, context, stems, state: 'idle', auto: false, goal: 'plan', played: [], now: null, next: null, list: [], cache: new Map(), turn: 0, note: '' });
+    super(); Object.assign(this, { songs, sound, event, prefs, context, stems, state: 'idle', auto: false, goal: 'plan', played: [], now: null, next: null, list: [], cache: new Map(), faults: new Map(), rest: 0, turn: 0, note: '' });
     stems.addEventListener('piece', () => this.dub()); stems.addEventListener('change', () => { if (stems.state === 'failed') { this.unsplit(); this.tell(); } else this.tell('voices'); });
   }
   tell(kind = 'change') { this.dispatchEvent(new Event(kind)); }
@@ -56,8 +56,15 @@ export class DJSet extends EventTarget {
     if (!pick) { this.say(`${song.title} is too short to mix in.`); return; }
     const next = this.next = { song, cuts: pick.cuts.map(c => ({ ...c })), cut: 0, reasons: pick.reasons, mix: pick.mix, item: null, byApp, want: 'full' }; this.tell();
     try { const item = await this.load(song); if (this.next === next) { next.item = item; this.replan(); } }
-    catch (e) { if (this.next === next) { this.next = null; song.broken = true; this.list = this.list.filter(p => p.song.id !== song.id); this.say(`Could not load ${song.title}. ${e.message}`); } }
+    catch (e) { if (this.next === next) { this.next = null; this.fault(song); this.say(`Could not load ${song.title}. ${e.message}`); } }
   }
+  // A song that did not load is left out for a while: 30 seconds, then twice as long each time. The internet may only be gone for a moment,
+  // so the app also waits a little before it tries another song.
+  fault(song) {
+    const n = this.faults.get(song.id) ?? 0; this.faults.set(song.id, n + 1); song.broken = true; this.rest = Date.now() + 5000; this.list = this.list.filter(p => p.song.id !== song.id);
+    const again = setTimeout(() => { song.broken = false; if (this.now && !this.busy) this.suggest(); }, 30000 * 2 ** Math.min(n, 5)); again.unref?.();
+  }
+  online() { this.faults.clear(); this.rest = 0; for (const s of this.songs()) s.broken = false; if (this.now && !this.busy) this.suggest(); }
   clear() { if (!this.busy) { this.next = null; this.ask(); this.tell(); } }
   cut(i) { if (this.next && !this.busy) { this.next.cut = i; this.restyle(); } }
   moveCut(bar) { const n = this.next; if (!n?.item || this.busy) return; const c = n.cuts[n.cut]; c.bar = Math.max(0, Math.min(bar, n.item.track.n - 8)); c.end = Math.max(c.end, c.bar + 4); c.moved = true; this.replan(); }
@@ -88,7 +95,7 @@ export class DJSet extends EventTarget {
       this.tell('frame'); return;
     }
     const left = this.exitClock - clock;
-    if (!this.next && (this.auto ? this.list.length && left < 60 : end - clock < 25)) {
+    if (!this.next && Date.now() >= this.rest && (this.auto ? this.list.length && left < 60 : end - clock < 25)) {
       const pick = this.list.find(p => !p.song.broken);
       if (pick) { if (!this.auto) this.note = `You had not chosen a song, so the app picked ${pick.song.title}.`; this.choose(pick.song, { byApp: true }); }
       else if (!this.warned) { this.warned = true; this.say('No more songs fit. Add more music, or loosen your settings.'); }

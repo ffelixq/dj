@@ -112,7 +112,7 @@ test('saving: newest wins, deletions are remembered, bad input and full accounts
   await put(rec('song/a:2', Date.now() + 1e9)); assert.ok((await ask('sync?since=' + p.seq)).body.records[0].updated <= Date.now(), 'a clock in the future is held back');
   for (const r of [rec('nope/a', 1), rec("song/'; DROP TABLE users", 1), rec('song/a', 0), rec('song/a', 'x'), { id: 'song/a', updated: 3 }, { id: 'song/a', updated: 3, data: {} }, null]) assert.equal((await put(r)).status, 400); assert.equal((await put(rec('song/a', 1, 'x'.repeat(LIMITS.record + 1)))).status, 413); assert.equal((await put(rec('song/a', 1), rec('song/a', 2))).status, 400);
   for (let i = 0; i < 3; i++) await put(...Array.from({ length: 25 }, (_, k) => rec(`song/b:${i}-${k}`, 5))); let since = 0, n = 0; for (let more = true; more;) { const q = (await ask('sync?since=' + since)).body; n += q.records.length; since = q.seq; more = q.more; } assert.equal(n, 77);
-  const u = await DB.prepare('SELECT items, bytes FROM users WHERE id = ?').bind(id).first(), real = await DB.prepare('SELECT COUNT(*) AS items, SUM(LENGTH(data)) AS bytes FROM records').first(); assert.deepEqual(u, real);
+  const u = await DB.prepare('SELECT items, bytes FROM users WHERE id = ?').bind(id).first(), real = await DB.prepare('SELECT COUNT(*) FILTER (WHERE deleted = 0) AS items, SUM(LENGTH(data)) AS bytes FROM records').first(); assert.deepEqual(u, real);
   await DB.prepare('UPDATE users SET items = ?').bind(LIMITS.items).run(); assert.equal((await put(rec('song/c:1', 5))).status, 507); assert.equal((await put({ id: 'song/b:0-0', updated: 50, deleted: true })).status, 200, 'removing still works');
 }));
 test('the site passcode and accounts work together', { skip }, () => run(async b => {
@@ -166,15 +166,39 @@ test('a failed sync loses nothing here and does not repeat itself wrongly', { sk
   // another tab added a song that this tab has not seen
   await A.box.songs.set('jamendo:99', song('jamendo:99')); const st = A.box.settings.get('sync'); st.sent['song/jamendo:99'] = 5; await A.sync.run(); assert.deepEqual(A.box.settings.get('sync').gone, {});
 })));
+const saved = d => d.sync.store.put('settings', d.music.lists.all, 'playlists'); // the app saves playlists after every change
 test('playlists and songs with several copies sync too, when the library has them', { skip }, () => run(b => pair(b, async (A, B, id) => {
   for (const d of [A, B]) { d.music.lists = { all: [] }; d.music.apart = new Set(); }
-  const two = song('jamendo:5', { copies: [{ id: 'jamendo:5', source: 'jamendo' }, { id: 'own:5', source: 'own', track: track() }] }); await A.music.add(two); A.music.lists.all.push({ id: 'list:1', name: 'Warm up', songs: ['jamendo:5'] }); await A.sync.start(id); await B.sync.start(id);
+  const two = song('jamendo:5', { copies: [{ id: 'jamendo:5', source: 'jamendo' }, { id: 'own:5', source: 'own', track: track() }] }); await A.music.add(two); A.music.lists.all.push({ id: 'list:1', name: 'Warm up', songs: ['jamendo:5'] }); await saved(A); await A.sync.start(id); await B.sync.start(id);
   assert.equal(B.ids(), 'jamendo:5', 'another copy can play here'); assert.equal(B.find('jamendo:5').copies[1].track.bpm, track().bpm); assert.equal(B.music.lists.all[0].name, 'Warm up');
-  B.music.lists.all[0].name = 'Opening'; B.music.lists.all.push({ id: 'list:2', name: 'Late', songs: [] }); await B.sync.run(); await A.sync.run(); assert.deepEqual(A.music.lists.all.map(p => p.name), ['Opening', 'Late']);
-  A.music.lists.all = A.music.lists.all.slice(1); await A.sync.run(); await B.sync.run(); assert.deepEqual(B.music.lists.all.map(p => p.name), ['Late']); await A.sync.run(); assert.equal(A.music.lists.all.length, 1);
+  B.music.lists.all[0].name = 'Opening'; B.music.lists.all.push({ id: 'list:2', name: 'Late', songs: [] }); await saved(B); await B.sync.run(); await A.sync.run(); assert.deepEqual(A.music.lists.all.map(p => p.name), ['Opening', 'Late']);
+  A.music.lists.all = A.music.lists.all.slice(1); await saved(A); await A.sync.run(); await B.sync.run(); assert.deepEqual(B.music.lists.all.map(p => p.name), ['Late']); await A.sync.run(); assert.equal(A.music.lists.all.length, 1);
 })));
 test('a session that ran out keeps the changes for later', { skip }, () => run(b => (async () => {
   const { ask, dev, id } = await join(b), A = device(ask); await A.music.add(song('jamendo:1')); await A.sync.start(id); await ask('account/signout/all', {}); await A.music.remove(A.find('jamendo:1')); await A.sync.run(); assert.equal(A.sync.status, 'signin'); await A.sync.stop();
   await signin(ask, dev); await A.sync.start(id); assert.equal(A.ids(), ''); assert.equal((await ask('sync?since=0')).body.records.find(r => r.id === 'song/jamendo:1').deleted, 1);
   await A.sync.stop({ forget: true }); assert.equal(await A.sync.foreign(id), false); await A.music.add(song('jamendo:2')); assert.equal(await A.sync.foreign('someone'), true);
 })()));
+
+const lists = d => { d.music.lists = { all: [] }; d.music.apart = new Set(); };
+test('signing in again joins playlists instead of bringing an old one back', { skip }, () => run(b => pair(b, async (A, B, id) => {
+  lists(A); lists(B); A.music.lists.all.push({ id: 'list:1', name: 'Wed', songs: ['s1'] }); await saved(A); await A.sync.start(id); await B.sync.start(id); await B.sync.stop({ forget: true });
+  A.music.lists.all[0].songs.push('s2', 's3'); await saved(A); await A.sync.run(); B.music.lists.all[0].songs.push('s4'); await saved(B); await B.sync.start(id); await A.sync.run();
+  for (const d of [A, B]) assert.deepEqual(d.music.lists.all[0].songs, ['s1', 's2', 's3', 's4']);
+})));
+test('a second tab does not undo what the first one changed', { skip }, () => run(async b => {
+  const { ask, id } = await join(b), clock = { t: 1000 }, A = device(ask, clock), T = device(ask, clock); lists(A); lists(T); T.sync.store = A.sync.store; await A.sync.start(id); await T.sync.start(id);
+  A.music.lists.all.push({ id: 'list:1', name: 'Wed', songs: ['s1'] }); await saved(A); A.my.event.type = 'wedding'; await A.sync.store.put('settings', A.my.event, 'event'); await A.sync.run(); await T.sync.run();
+  const records = (await ask('sync?since=0')).body.records; assert.ok(!records.find(r => r.id === 'playlist/list:1').deleted); assert.equal(JSON.parse(records.find(r => r.id === 'setting/event').data).type, 'wedding');
+}));
+test('removing songs frees a full account', { skip }, () => run(b => pair(b, async (A, B, id) => {
+  const most = LIMITS.items; try {
+    for (let i = 0; i < 10; i++) await A.music.add(song('jamendo:' + i)); LIMITS.items = 13; await A.sync.start(id); for (let i = 10; i < 16; i++) await A.music.add(song('jamendo:' + i)); await A.sync.run(); assert.equal(A.sync.status, 'failed');
+    for (let i = 0; i < 8; i++) await A.music.remove(A.find('jamendo:' + i)); await A.sync.run(); assert.equal(A.sync.status, 'done', A.sync.note);
+  } finally { LIMITS.items = most; }
+})));
+test('an own file added offline survives a newer change elsewhere', { skip }, () => run(b => pair(b, async (A, B, id) => {
+  await A.music.add(song('jamendo:5', { copies: [{ id: 'jamendo:5', source: 'jamendo' }] })); await A.sync.start(id); await B.sync.start(id); B.down = true;
+  const s = B.find('jamendo:5'); s.copies = [...s.copies, { id: 'own:5', source: 'own' }]; await B.music.save(s); A.find('jamendo:5').liked = true; await A.music.save(A.find('jamendo:5')); await A.sync.run(); B.down = false; await B.sync.run(); await A.sync.run();
+  for (const d of [A, B]) { assert.deepEqual(d.find('jamendo:5').copies.map(c => c.id), ['jamendo:5', 'own:5']); assert.ok(d.find('jamendo:5').liked); }
+})));

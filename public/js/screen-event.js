@@ -68,7 +68,7 @@ $('build').onclick = async () => {
   try {
     progress('Finding songs for your event'); $('making').scrollIntoView({ block: 'nearest' }); await set.open();
     const wanted = my.event.genres.length ? my.event.genres : ['House', 'Pop', 'Funk'], tags = { 'Drum and bass': 'drumnbass', 'Hip hop': 'hiphop', 'R&B': 'rnb', EDM: 'electronic' };
-    let started = false; const begin = async () => { if (!started && music.songs.length >= 2) { started = true; if (!$('event').hidden) view('booth'); await set.start(); } };
+    let started = false; const begin = async () => { if (!started && music.songs.length >= 2) { started = true; if (!$('event').hidden) view('booth'); if (set.now) set.suggest(); else await set.start(); } }; // a set that is already playing carries on and gets the new songs
     const lists = await Promise.allSettled(wanted.slice(0, 4).map(g => music.search(tags[g] ?? g.toLowerCase(), { tag: true, paid: my.event.paid }))), found = [];
     // The genre that found a song is kept, because Jamendo does not always list it
     for (let i = 0; i < 40; i++) lists.forEach((l, k) => { const s = l.value?.[i]; if (s && !(my.event.clean && isExplicit(s)) && !found.some(f => f.id === s.id) && !music.twin({ ...s, key: s.id })) found.push({ ...s, genres: [...new Set([...s.genres, wanted[k]])] }); });

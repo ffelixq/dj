@@ -26,3 +26,7 @@ test('serves only the files in public', () => run({}, async b => {
   assert.equal((await fetch(b + '/js/app.js')).status, 200);
   for (const p of ['/server.mjs', '/..%2fserver.mjs', '/js/', '/%2e%2e/package.json']) assert.equal((await fetch(b + p)).status, 404);
 }));
+test('after too many wrong passcodes even the right one has to wait', () => run({ OPEN: false, APP_PASSCODE: 'party' }, async b => {
+  const ask = p => fetch(b + '/', { headers: { authorization: 'Basic ' + btoa('x:' + p) } }).then(r => r.status); await Promise.all(Array.from({ length: 65 }, (_, i) => ask('bad' + i)));
+  assert.equal(await ask('party'), 429); assert.equal((await fetch(b + '/health')).status, 200);
+}));

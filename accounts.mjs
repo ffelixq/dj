@@ -3,7 +3,7 @@
 import { ALGS, checkNew, checkUse, dec, enc, readClient, sha } from './passkey.mjs';
 
 const MIN = 60e3, DAY = 864e5, COOKIE = '__Host-dj';
-export const LIMITS = { challenge: 5 * MIN, session: 60 * DAY, confirm: 10 * MIN, sessions: 20, passkeys: 10, signupsADay: 100, tries: 40, records: 25, record: 120e3, body: 1.5e6, items: 5000, bytes: 25e6 };
+export const LIMITS = { challenge: 5 * MIN, session: 60 * DAY, confirm: 10 * MIN, sessions: 20, passkeys: 10, signupsADay: 100, tries: 40, records: 25, record: 120e3, body: 1.5e6, items: 5000, rows: 15000, bytes: 25e6 };
 const random = n => enc(crypto.getRandomValues(new Uint8Array(n))), hash = async s => enc(await sha(s));
 class Stop extends Error { constructor(status, message, more) { super(message); this.status = status; this.more = more; } }
 const need = (ok, status, message, more) => { if (!ok) throw new Stop(status, message, more); };
@@ -147,11 +147,13 @@ async function push({ db, body, me }) {
     return { id: r.id, data, updated: Math.min(r.updated, now), deleted: r.deleted ? 1 : 0 };
   });
   need(new Set(clean.map(r => r.id)).size === clean.length, 400, 'The same thing was sent twice.');
-  const had = new Map((await db.prepare('SELECT id, updated, LENGTH(data) AS size FROM records WHERE user_id = ? AND id IN (SELECT value FROM json_each(?))').bind(me.id, JSON.stringify(clean.map(r => r.id))).all()).results.map(r => [r.id, r]));
-  const fresh = clean.filter(r => !(had.get(r.id)?.updated >= r.updated)), items = fresh.filter(r => !had.has(r.id)).length, bytes = fresh.reduce((n, r) => n + r.data.length - (had.get(r.id)?.size ?? 0), 0);
+  const had = new Map((await db.prepare('SELECT id, updated, deleted, LENGTH(data) AS size FROM records WHERE user_id = ? AND id IN (SELECT value FROM json_each(?))').bind(me.id, JSON.stringify(clean.map(r => r.id))).all()).results.map(r => [r.id, r]));
+  const fresh = clean.filter(r => !(had.get(r.id)?.updated >= r.updated)), live = id => had.has(id) && !had.get(id).deleted, items = fresh.reduce((n, r) => n + !r.deleted - live(r.id), 0), bytes = fresh.reduce((n, r) => n + r.data.length - (had.get(r.id)?.size ?? 0), 0);
   if (!fresh.length) return { saved: 0, from: me.seq, seq: me.seq, now };
-  need((!items || me.items + items <= LIMITS.items) && (bytes <= 0 || me.bytes + bytes <= LIMITS.bytes), 507, 'Your account is full. Remove some songs to sync more. Everything is still in this browser.');
-  const n = fresh.length, [top] = await db.batch([db.prepare('UPDATE users SET seq = seq + ?, items = items + ?, bytes = MAX(0, bytes + ?) WHERE id = ? RETURNING seq').bind(n, items, bytes, me.id),
+  need((items <= 0 || me.items + items <= LIMITS.items) && (bytes <= 0 || me.bytes + bytes <= LIMITS.bytes), 507, 'Your account is full. Remove some songs to sync more. Everything is still in this browser.');
+  // Deleted records keep an empty row, so the rows have a limit of their own
+  if (fresh.some(r => !had.has(r.id))) { const rows = await db.prepare('SELECT COUNT(*) AS n FROM (SELECT 1 FROM records WHERE user_id = ? LIMIT ?)').bind(me.id, LIMITS.rows).first(); need(rows.n < LIMITS.rows, 507, 'Your account has reached its limit. Everything is still in this browser.'); }
+  const n = fresh.length, [top] = await db.batch([db.prepare('UPDATE users SET seq = seq + ?, items = MAX(0, items + ?), bytes = MAX(0, bytes + ?) WHERE id = ? RETURNING seq').bind(n, items, bytes, me.id),
     ...fresh.map((r, i) => db.prepare('INSERT INTO records (user_id, id, data, updated, deleted, seq) SELECT id, ?2, ?3, ?4, ?5, seq - ?6 FROM users WHERE id = ?1 ON CONFLICT (user_id, id) DO UPDATE SET data = excluded.data, updated = excluded.updated, deleted = excluded.deleted, seq = excluded.seq WHERE excluded.updated > records.updated').bind(me.id, r.id, r.data, r.updated, r.deleted, n - 1 - i))]);
   const seq = top.results[0]?.seq; need(seq, 401, 'You are signed out.', { signin: true }); return { saved: n, from: seq - n, seq, now };
 }

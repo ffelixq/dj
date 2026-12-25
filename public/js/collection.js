@@ -15,7 +15,7 @@ export class Collection extends EventTarget {
   songs = []; line = Promise.resolve(); waiting = 0; done = 0;
   version = 0; // goes up whenever a song or playlist changes, so the screen knows when to draw again
   apart = new Set(); failed = new Set();
-  lists = new Playlists(async all => { await store.put('settings', all, 'playlists'); this.tell(); });
+  lists = new Playlists(async all => { await store.put('settings', all, 'playlists'); this.tell(); this.dispatchEvent(new Event('kept')); });
   inUse = () => false; paid = () => false; // set by state.js
   async open() {
     this.songs = await store.all('songs'); this.lists.all = await store.get('settings', 'playlists') ?? []; this.apart = new Set(await store.get('settings', 'apart') ?? []); this.version++;
@@ -123,7 +123,7 @@ export class Collection extends EventTarget {
     await this.improve(song).catch(() => {}); return song;
   }
   async different(a, b) { setApart(this.apart, a, b); await this.keepApart(); this.tell(); }
-  keepApart() { return store.put('settings', [...this.apart], 'apart'); }
+  async keepApart() { await store.put('settings', [...this.apart], 'apart'); this.dispatchEvent(new Event('kept')); }
   // Takes one copy out of a merged song again and remembers that they are different
   async divide(song, id) {
     if (this.inUse(song)) throw new Error(`${song.title} is on a deck. Split it after it has played.`);
@@ -141,12 +141,13 @@ export class Collection extends EventTarget {
     const ids = new Set(list.songs), some = this.songs.filter(s => ids.has(s.id)); return some.length ? some : this.songs;
   }
   // The beat was read at the wrong speed: study it again at half or double
-  rescale(song, by) { return this.queue(song.title, async () => { const { data } = await this.listen(await this.sound(song)); return this.finish({ ...song, scale: (song.scale ?? 1) / by }, data); }); }
+  rescale(song, by) { return this.queue(song.title, async () => { const { data } = await this.listen(await this.sound(song)); const now = await this.finish({ ...song, scale: (song.scale ?? 1) / by }, data); this.dispatchEvent(new CustomEvent('copy', { detail: song.id })); return now; }); }
   async edit(song, { title, artist, genres }) { song.copies = copiesOf(song); song.by ??= song.copies.find(c => c.id === playing(song))?.artist; Object.assign(song, { title, artist, genres }); await this.save(song); }
   async save(song) { song.updated = Date.now(); await store.put('songs', bare(song)); this.tell(); }
   async remove(song) {
-    await store.remove('songs', song.id); for (const c of copiesOf(song)) if (c.source === 'own') await store.remove('files', c.id);
-    this.songs = this.songs.filter(s => s.id !== song.id); await this.lists.swap(song.id); this.tell();
+    this.songs = this.songs.filter(s => s.id !== song.id); const used = new Set(this.songs.flatMap(s => copiesOf(s).map(c => c.id)));
+    await store.remove('songs', song.id); for (const c of copiesOf(song)) if (c.source === 'own' && !used.has(c.id)) await store.remove('files', c.id);
+    await this.lists.swap(song.id); this.tell();
   }
 
   // How much space the saved songs use, and whether the browser promised to keep them
