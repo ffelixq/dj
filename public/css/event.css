@@ -1,12 +1,43 @@
 /* The Event screen */
-.go{margin:24px 0 8px}
-.tiles{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
-.tiles legend{grid-column:1/-1}
-.tiles label,.chips label{position:relative;cursor:pointer;border:1px solid var(--line);border-radius:4px;font-weight:600}
-.tiles label{min-height:84px;padding:12px;display:flex;align-items:end;font-size:18px;line-height:1.15;font-stretch:112%}
-.chips label{display:inline-flex;align-items:center;min-height:44px;padding:8px 14px;margin:0 6px 8px 0}
-.tiles input,.chips input{position:absolute;opacity:0}
-.tiles label:has(:checked),.chips label:has(:checked){background:var(--a);border-color:var(--a);color:var(--text)}
-#avoid label:has(:checked){background:var(--b);border-color:var(--b);text-decoration:line-through}
-.wide{grid-template-columns:repeat(4,minmax(0,1fr));margin:10px 0 14px}
-.goal{flex:0 1 190px}
+#setup { flex: 1; display: flex; flex-direction: column; }
+#setup fieldset { border: 0; margin: 0; padding: 0; }
+#setup legend { font-size: 20px; font-weight: 800; padding: 0; margin-bottom: 10px; }
+#setup h2 { margin-bottom: 6px; }
+#setup :is(.types, .chips) label { position: relative; display: inline-flex; align-items: center; justify-content: center; border-radius: 10px; background: var(--button); font-weight: 700; cursor: pointer; }
+#setup :is(.types, .chips) label:hover { background: var(--row); }
+#setup :is(.types, .chips) label:has(:checked) { background: var(--text); color: var(--ground); }
+#setup .chips label { min-height: 44px; padding: 0 20px; }
+#setup #avoid label:has(:checked) { text-decoration: line-through; }
+#setup .types { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; padding: 0 var(--side) 24px; }
+#setup .types label { min-height: 72px; padding: 0 10px; font-size: 19px; font-weight: 800; text-align: center; }
+
+/* The night, drawn from the real energy plan. Calm parts are darker. */
+.night { height: 150px; display: flex; align-items: center; gap: .28%; padding: 0 var(--side); }
+.night i { flex: 1; height: calc(var(--e) * 100%); border-radius: 99px; background: color-mix(in oklab, var(--text) calc(var(--e) * 180% - 55%), var(--dim)); }
+.ends { display: flex; justify-content: space-between; gap: 12px; padding: 8px var(--side) 0; color: var(--quiet); }
+#setup .act { padding-bottom: 12px; }
+#setup #pick { min-height: 56px; }
+#build:disabled { opacity: 1; background: var(--button); color: var(--quiet); }
+.found { padding: 0 var(--side) 22px; max-width: none; }
+.making { padding: 0 var(--side) 24px; display: grid; gap: 8px; }
+.found:has(+ .making:not([hidden])) { display: none; }
+.making strong { font-size: 20px; }
+.making progress { appearance: none; border: 0; width: 100%; height: 10px; border-radius: 99px; overflow: hidden; background: var(--button); }
+.making progress::-webkit-progress-bar { background: var(--button); } .making progress::-webkit-progress-value { background: var(--now); } .making progress::-moz-progress-bar { background: var(--now); }
+.making progress:indeterminate { background: linear-gradient(90deg, var(--button), var(--now), var(--button)) 0 0 / 50% 100%; } .making progress:indeterminate::-webkit-progress-bar { background: none; }
+
+#setup .low .two { gap: 24px 40px; }
+#part-crowd > div { display: grid; gap: 20px; align-content: start; } #part-crowd p { margin-top: -8px; }
+.marks summary { display: inline-flex; padding: 0 20px; border-radius: 10px; background: var(--button); } .marks li { border: 0; } .marks ul .check input { margin: 0; }
+.marks > input { margin: 6px 0; } .marks ul { list-style: none; margin: 6px 0 0; padding: 4px; max-height: 320px; overflow: auto; } .marks .check { padding: 11px 0; }
+#setup .styles { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.learned { margin-top: 26px; } .learned button { margin-top: 12px; } .learned h2:focus { outline: none; }
+
+@media (max-width: 1000px) { #setup .say { flex-basis: 100%; } #setup .types { grid-template-columns: repeat(3, minmax(0, 1fr)); } #setup .types label { min-height: 60px; } #setup .styles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 760px) {
+  #setup .types { grid-template-columns: repeat(2, minmax(0, 1fr)); padding-bottom: 16px; } #setup .types label { min-height: 56px; font-size: 18px; }
+  .night { height: 110px; gap: .7%; } .night i:nth-child(even) { display: none; }
+  #setup #pick { flex: 1 1 100%; } #setup .chips label { padding: 0 16px; }
+}
+@media (max-width: 480px) { #setup .styles { grid-template-columns: minmax(0, 1fr); } }
+@media (prefers-reduced-motion: no-preference) { .night i { transition: height .35s, background-color .35s; } .making progress:indeterminate { animation: looking 1.4s linear infinite; } @keyframes looking { to { background-position: -100% 0; } } }

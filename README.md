@@ -41,6 +41,7 @@ Cloudflare rebuilds the app after every merge to `main`, using `wrangler.jsonc`.
 | `public/js/copies.js`, `playlists.js`, `tags.js` | Copies of the same song, playlists, and facts stored inside files |
 | `public/js/crowd.js` | What the crowd buttons do to the next songs, and past sets |
 | `public/js/lessons.js`, `exercises.js`, `practice.js`, `lesson-*.js` | The Learn screen |
+| `public/js/event-plan.js` | The drawing and the sentence on the Event screen |
 | `public/js/screen-*.js`, `state.js`, `ui.js` | The screens |
 
 ## Music platforms

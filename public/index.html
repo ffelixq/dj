@@ -23,37 +23,49 @@
 
 <main>
 <section id="event" hidden>
-  <h1>What are you playing for?</h1>
   <form id="setup">
-    <fieldset class="tiles" id="types"><legend>Event</legend></fieldset>
-    <div class="two">
-      <div>
-        <fieldset class="chips" id="ages"><legend>Who is coming</legend></fieldset>
-        <fieldset class="chips" id="genres"><legend>Music they want</legend></fieldset>
-        <fieldset class="chips" id="avoid"><legend>Never play</legend></fieldset>
-      </div>
-      <div class="fields">
-        <label>Energy plan<select name="shape"></select></label>
-        <label>Set length<select name="minutes"><option value="30">30 minutes</option><option value="60">1 hour</option><option value="120">2 hours</option><option value="240">4 hours</option></select></label>
-        <label class="check"><input type="checkbox" name="paid">This is a paid event, so only use songs that allow it</label>
-        <label>How adventurous<select name="dare"></select></label>
+    <div class="up">
+      <div class="title"><h1>What are you playing for?</h1></div>
+      <fieldset class="types" id="types"><legend class="sr">Event</legend></fieldset>
+      <div class="night" id="night" role="img"></div>
+      <div class="ends"><span>Start</span><span>Taller means more energy</span><span id="ending"></span></div>
+      <div class="act"><p class="say" id="summary"></p><button type="button" class="main" id="build">Build and play a set</button><button type="button" id="pick">I’ll choose the songs</button></div>
+      <p class="quiet found">Building a set finds up to 10 independent songs on Jamendo that allow remixing, and adds them to your library.</p>
+      <div class="making" id="making" hidden><div role="status"><strong id="step"></strong><p class="quiet" id="detail"></p></div><progress id="bar" aria-label="Songs added"></progress></div>
+    </div>
+    <div class="low">
+      <div class="tabs" id="parts" role="group" aria-label="Settings"><button type="button" data-part="crowd">Crowd</button><button type="button" data-part="genre">Music</button><button type="button" data-part="energy">Energy</button><button type="button" data-part="taste">Your style</button></div>
+      <div id="part-crowd" class="two">
         <div>
-          <label class="check"><input type="checkbox" name="clean">Clean songs only</label>
+          <fieldset class="chips" id="ages"><legend>Who is coming?</legend></fieldset>
+          <fieldset class="chips" id="paid"><legend>Is this a paid event?</legend></fieldset>
+          <p class="quiet">For paid events, the app only finds and suggests songs whose licence allows it. Your own files are included, so check their rights yourself.</p>
+        </div>
+        <div>
+          <fieldset class="chips" id="clean"><legend>Clean songs only?</legend></fieldset>
           <p class="quiet">The app cannot hear lyrics. It only skips songs you mark as explicit and songs whose title says so, so check the others yourself.</p>
           <details class="marks"><summary id="marks">Mark explicit songs</summary><input type="search" id="markfind" aria-label="Find a song to mark" placeholder="Find a song"><ul id="marklist"></ul></details>
         </div>
       </div>
+      <div id="part-genre" class="two" hidden>
+        <fieldset class="chips" id="genres"><legend>Play these</legend></fieldset>
+        <fieldset class="chips" id="avoid"><legend>Never play these</legend></fieldset>
+        <fieldset class="chips" id="dare"><legend>How adventurous?</legend></fieldset>
+      </div>
+      <div id="part-energy" class="two" hidden>
+        <fieldset class="chips" id="shape"><legend>How should the night move?</legend></fieldset>
+        <fieldset class="chips" id="minutes"><legend>How long is the set?</legend></fieldset>
+      </div>
+      <div id="part-taste" hidden>
+        <div class="fields styles">
+          <label>Transition<select name="style"><option value="auto">Let the app choose</option><option value="bass">Bass swap</option><option value="instrumental">Instrumental blend</option><option value="fade">Smooth blend</option><option value="filter">Filter sweep</option><option value="echo">Echo out</option><option value="cut">Hard cut</option></select></label>
+          <label>Blend length<select name="bars"><option value="">Let the app choose</option><option value="2">2 bars</option><option value="4">4 bars</option><option value="8">8 bars</option></select></label>
+          <label>Play each song for<select name="play"><option value="short">About 1 minute</option><option value="medium">About 2 minutes</option><option value="long">About 3 minutes</option><option value="full">Most of the song</option></select></label>
+          <label>Largest speed change<select name="tempo"><option value="4">4%, sounds most natural</option><option value="8">8%, balanced</option><option value="12">12%, more songs fit</option></select></label>
+        </div>
+        <div class="learned" id="learned"></div>
+      </div>
     </div>
-    <h2>How you like to mix</h2>
-    <div class="fields wide">
-      <label>Transition<select name="style"><option value="auto">Let the app choose</option><option value="bass">Bass swap</option><option value="instrumental">Instrumental blend</option><option value="fade">Smooth blend</option><option value="filter">Filter sweep</option><option value="echo">Echo out</option><option value="cut">Hard cut</option></select></label>
-      <label>Blend length<select name="bars"><option value="">Let the app choose</option><option value="2">2 bars</option><option value="4">4 bars</option><option value="8">8 bars</option></select></label>
-      <label>Play each song for<select name="play"><option value="short">About 1 minute</option><option value="medium">About 2 minutes</option><option value="long">About 3 minutes</option><option value="full">Most of the song</option></select></label>
-      <label>Largest speed change<select name="tempo"><option value="4">4%, sounds most natural</option><option value="8">8%, balanced</option><option value="12">12%, more songs fit</option></select></label>
-    </div>
-    <p class="quiet" id="learned"></p>
-    <div class="acts go"><button type="button" class="solid big" id="build">Build and play a set</button><button type="button" class="big" id="pick">I’ll choose the songs</button></div>
-    <p class="quiet">Building a set adds up to 10 independent songs from Jamendo that allow remixing.</p>
   </form>
 </section>
 
@@ -120,6 +132,6 @@
 
 <section id="account" hidden></section>
 </main>
-<footer class="foot"><a href="privacy.html">Privacy</a><a href="licences.html">Music licences</a></footer>
+<footer class="foot"><a href="privacy.html">Privacy</a><a href="licences.html">Licences</a></footer>
 </body>
 </html>

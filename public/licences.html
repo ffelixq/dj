@@ -2,21 +2,20 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Music licences, DJ app</title>
+<title>Licences, DJ app</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="css/account.css">
 </head>
 <body>
-<header class="bar"><strong class="brand">DJ app</strong><a href="/">Back to the app</a></header>
-<main class="page">
-<h1>Music licences</h1>
-<p>This page explains the main points in plain words. It is not legal advice. If money or a public event is involved, check with the licence holder or a lawyer.</p>
-
+<header class="top"><a class="brand" href="/">DJ app</a><a class="button" href="/">Back to the app</a></header>
+<main>
+<div class="up"><div class="title"><h1>Licences</h1></div><p class="intro">This page explains the main points in plain words. It is not legal advice. If money or a public event is involved, check with the licence holder or a lawyer.</p></div>
+<div class="low page">
 <h2>Songs from Jamendo</h2>
 <p>Artists on Jamendo share these songs under Creative Commons licences. Each song in the app shows its licence, with a link to the full text. What the letters mean:</p>
 <ul>
-<li><strong>BY</strong>: you must credit the artist when you share or perform the song. In the Booth, Copy the song list gives you titles, artists and links to post or show. Add the name of each licence.</li>
+<li><strong>BY</strong>: you must credit the artist when you share or perform the song. On the Mix screen, Copy the song list gives you the titles, artists, links and licence names to post or show.</li>
 <li><strong>NC, NonCommercial</strong>: you may not use the song in a way that is mainly meant to make money or gain a business advantage. What counts is the use, not who you are. A paid gig, a ticketed night or music for a business may well count, so ask the artist first. When you mark an event as paid, the app does not suggest these songs.</li>
 <li><strong>SA, ShareAlike</strong>: if you share a remix or a mix that changes the song, you must share it under the same licence or a compatible one. Playing at home without sharing anything does not trigger this.</li>
 <li><strong>ND, NoDerivatives</strong>: you may not share a changed version. The app leaves these songs out, because mixing changes them.</li>
@@ -33,15 +32,20 @@
 <p>The venue or organiser may already have these licences. Ask before the event. Other countries have their own organisations.</p>
 
 <h2>What the app does and does not do</h2>
-<p>The app leaves out Jamendo songs that do not allow changes. For events you mark as paid, it does not suggest songs marked NonCommercial, but you can still play one yourself. It reads this from the song’s licence label. It cannot check that the label is right, and it does not get public performance licences for you.</p>
+<p>The app leaves out Jamendo songs that do not allow changes. Jamendo is the only music platform that is switched on. For events you mark as paid, it does not suggest songs marked NonCommercial, but you can still play one yourself. It reads this from the song’s licence label. It cannot check that the label is right, and it does not get public performance licences for you.</p>
 
 <h2>Work by others in this app</h2>
 <ul>
-<li>The Archivo typeface by Omnibus-Type, under the SIL Open Font License, loaded from Google Fonts.</li>
+<li><strong>Red Hat Display</strong>, the typeface, by the Red Hat Project Authors, under the <a href="fonts/OFL.txt">SIL Open Font License</a>. It comes from this app.</li>
+<li><strong>Spleeter</strong> by Deezer, the models that separate singing from music, under the MIT License. Deezer’s paper in <a href="https://github.com/deezer/spleeter">the Spleeter repository</a> says this covers the trained models.</li>
+<li><strong>sherpa-onnx</strong>, whose authors converted those models to the form used here, under the Apache License 2.0. See <a href="https://github.com/k2-fsa/sherpa-onnx">its repository</a>.</li>
+<li><strong>ONNX Runtime Web</strong> by Microsoft, which runs the models in your browser, under the MIT License.</li>
 <li>Song search and sound from <a href="https://www.jamendo.com">Jamendo</a>. This app is not made or endorsed by Jamendo.</li>
 </ul>
+<p>The full licences of the separation tool, and where each part came from, are in <a href="voices/NOTICE.txt">its notice file</a>.</p>
 <p>The rest of the code that runs in your browser was written for this app.</p>
+</div>
 </main>
-<footer class="foot"><a href="privacy.html">Privacy</a><a href="licences.html">Music licences</a></footer>
+<footer class="foot"><a href="privacy.html">Privacy</a><a href="licences.html">Licences</a></footer>
 </body>
 </html>
