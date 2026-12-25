@@ -8,7 +8,7 @@ const LOCK = 3; // seconds before a transition when it can no longer change
 const WHY = { instrumental: 'The old song loses its singing first, so two singers never clash.', echo: 'The old song echoes away in time while the new one starts.', filter: 'The old song thins out while the new one fills in from the bass up.' };
 export class DJSet extends EventTarget {
   // songs(): the library. sound(song): its audio as an ArrayBuffer. event() and prefs(): the DJ's settings.
-  constructor({ songs, sound, event, prefs, context = () => new AudioContext({ latencyHint: 'playback', sampleRate: 44100 }), stems = new Stems() }) {
+  constructor({ songs, sound, event, prefs, context = () => new AudioContext({ latencyHint: 'interactive', sampleRate: 44100 }), stems = new Stems() }) {
     super(); Object.assign(this, { songs, sound, event, prefs, context, stems, state: 'idle', auto: false, goal: 'plan', played: [], now: null, next: null, list: [], cache: new Map(), turn: 0, note: '' });
     stems.addEventListener('piece', () => this.dub()); stems.addEventListener('change', () => { if (stems.state === 'failed') { this.unsplit(); this.tell(); } else this.tell('voices'); });
   }
@@ -37,11 +37,11 @@ export class DJSet extends EventTarget {
     const me = ++this.turn;
     try {
       await this.open(); const item = await this.load(song); if (me !== this.turn) return;
-      const t = this.clock + .15; this.now = this.mix.voice('a', item, t, 0); this.began = t; this.entry = 0; this.state = 'playing'; this.played = [song];
+      const t = this.clock + .3; this.now = this.mix.voice('a', item, t, 0); this.began = t; this.entry = 0; this.state = 'playing'; this.played = [song];
       this.exit = leave(item.track, 0, this.prefs().play); this.timer = setInterval(() => this.tick(), 200); this.note = ''; this.suggest(); this.tell('played');
     } catch (e) { if (me === this.turn) { this.state = 'idle'; this.say(`Could not play ${song.title}. ${e.message}`); } throw e; }
   }
-  stop() { this.turn++; clearInterval(this.timer); this.hush?.(); for (const v of [this.now, this.coming?.voice]) v?.stop(); if (this.mix) { this.mix.handsOff(); this.mix.hush(); } this.stems.asks = []; Object.assign(this, { now: null, next: null, coming: null, list: [], state: 'idle', played: [], began: undefined, note: '' }); this.tell(); }
+  stop() { this.turn++; this.board = false; clearInterval(this.timer); this.hush?.(); for (const v of [this.now, this.coming?.voice]) v?.stop(); if (this.mix) { this.mix.handsOff(); this.mix.hush(); } this.stems.asks = []; Object.assign(this, { now: null, next: null, coming: null, list: [], state: 'idle', played: [], began: undefined, note: '' }); this.tell(); }
   async pause() { if (this.state === 'playing') { this.state = 'paused'; await this.ctx.suspend(); } else if (this.state === 'paused') { this.hush?.(); this.state = 'playing'; await this.ctx.resume(); } this.tell(); }
 
   suggest() {
@@ -73,13 +73,13 @@ export class DJSet extends EventTarget {
 
   // Prepares the sound for the transition ahead of time
   async replan() {
-    const n = this.next; if (!n?.item || !this.now) return;
+    const n = this.next; if (!n?.item || !this.now || this.board) return;
     const me = n.me = Symbol(), p = this.mix.plan(this.now, n.item, { exit: this.exit, bar: n.cuts[n.cut].bar, ...n.mix, max: (Number(this.prefs().tempo) || 8) / 100 });
     n.plan = p; n.ready = false; this.ask(); this.tell();
     try { await this.mix.prepare(p); if (n.me === me) { n.ready = true; this.tell(); } } catch (e) { if (n.me === me) this.say(`Could not match the speed. ${e.message}`); }
   }
   tick() {
-    if (this.state !== 'playing' || !this.now) return;
+    if (this.state !== 'playing' || !this.now || this.board) return;
     const { clock } = this, t = this.now.item.track, end = this.now.line.clock(this.now.item.buffer.duration);
     this.settle();
     if (this.coming) {
@@ -107,6 +107,12 @@ export class DJSet extends EventTarget {
     if (p.style === 'instrumental' && !this.split(p)) { p.style = 'bass'; n.mix = { ...n.mix, style: 'bass' }; this.note = 'The instrumental was not ready in time, so this is a bass swap.'; }
     const voice = this.mix.go(this.now, p); voice.want = n.want; if (n.want !== 'full' && this.mix.dubbed(voice) && this.able(voice, p.from)) this.mix.part(voice, n.want, 0, 0);
     this.coming = { voice, land: p.land, begin: p.begin, style: p.style, next: n, x: 0 }; this.tell();
+  }
+  // The DJ board plays the decks by hand. It borrows the set, and gives it back with the voice that carries on.
+  lend() { this.hush?.(); clearInterval(this.timer); this.board = true; this.auto = false; this.next = null; this.ask(); }
+  giveBack(voice, entry, exit) {
+    Object.assign(this, { board: false, now: voice, entry, warned: false, note: '' }); const { item } = voice, t = item.track, here = Math.ceil((voice.line.song(this.clock) - t.start) / t.bar);
+    this.exit = exit > here + 8 ? exit : Math.min(t.n, Math.max(leave(t, entry, this.prefs().play), here + 16)); clearInterval(this.timer); this.timer = setInterval(() => this.tick(), 200); this.ask(); this.suggest(); if (this.next) this.recut();
   }
   crossfade(x) { if (this.coming?.style === 'hand') { this.coming.x = x; this.mix.crossfade(x); if (x >= .995) this.tick(); } }
   arrive() {

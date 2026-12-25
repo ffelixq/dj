@@ -22,6 +22,8 @@ const curve = (from, to, n = 33) => new Float32Array(n).map((_, i) => { const u 
 const SPLIT = [20, 14000]; // where a filter sweep starts and ends, in hertz
 export const PARTS = { full: [1, 0], instrumental: [1, -1], vocals: [0, 1] }; // how much of the whole song and of its singing each version uses
 
+export const evened = track => clamp(.16 / track.loud, .2, 2) * .8; // brings every song to about the same loudness
+
 export class Mixer {
   constructor(ctx, out = ctx.destination) {
     this.ctx = ctx; this.master = ctx.createGain(); this.echoes = new Set();
@@ -43,7 +45,7 @@ export class Mixer {
 
   // Plays an item from a place in the song. `made` is the speed-matched opening, if there is one.
   voice(deck, item, start, from, made = null) {
-    const { ctx } = this, sr = ctx.sampleRate, [whole, sung, gain, dry] = Array.from({ length: 4 }, () => ctx.createGain()), shelf = ctx.createBiquadFilter(), level = clamp(.16 / item.track.loud, .2, 2) * .8, nodes = [];
+    const { ctx } = this, sr = ctx.sampleRate, [whole, sung, gain, dry] = Array.from({ length: 4 }, () => ctx.createGain()), shelf = ctx.createBiquadFilter(), level = evened(item.track), nodes = [];
     start = Math.round(start * sr) / sr; shelf.type = 'lowshelf'; shelf.frequency.value = 180; gain.gain.value = level; sung.gain.value = 0;
     whole.connect(shelf); sung.connect(shelf); shelf.connect(gain).connect(dry).connect(this.decks[deck].low);
     const play = (buffer, when, offset, into = whole) => { const s = ctx.createBufferSource(); s.buffer = buffer; s.connect(into); s.start(when, offset); nodes.push(s); return s; };

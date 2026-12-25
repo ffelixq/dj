@@ -5,6 +5,7 @@ import './screen-event.js';
 import './screen-music.js';
 import './screen-booth.js';
 import './screen-crowd.js';
+import './screen-board.js';
 import './screen-learn.js';
 import { startAccount } from './screen-account.js';
 
