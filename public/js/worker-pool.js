@@ -6,3 +6,4 @@ const make = () => { const w = new Worker(new URL('./work.js', import.meta.url),
 let study, mix;
 export const analyse = (x, scale) => (study ??= make())('analyse', [x, scale], [x.buffer]);
 export const stretch = (chs, sr, from, shape) => (mix ??= make())('stretch', [chs, sr, from, shape], chs.map(c => c.buffer));
+export const follow = (chs, sr, cuts) => (mix ??= make())('follow', [chs, sr, cuts], chs.map(c => c.buffer));

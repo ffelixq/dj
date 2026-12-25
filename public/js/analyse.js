@@ -53,13 +53,26 @@ function bars(t){
   for(const[v,b]of pk){if(v>.08&&b>=4&&b<=t.n-4&&bd.every(z=>Math.abs(z-b)>=8))bd.push(b);if(bd.length>=12)break}
   t.bd=[0,...bd.sort((p,q)=>p-q),t.n];if(t.bd.length<4){t.bd=[];for(let b=g%4;b<t.n;b+=16)t.bd.push(b);t.bd.push(t.n)}
   t.S=[];for(let i=0;i+1<t.bd.length;i++)t.S.push({a:t.bd[i],z:t.bd[i+1],...avg(t.bd[i],t.bd[i+1])});
-  t.S.forEach((s,i)=>{const len=Math.min(8,s.z-s.a);s.rep=0;t.S.forEach((q,j)=>{if(i==j||q.z-q.a<4)return;let v=0,n=Math.min(len,q.z-q.a);for(let k=0;k<n;k++)v+=cos(t.B[s.a+k].c,t.B[q.a+k].c);v=v/n-Math.abs(s.r-q.r);s.rep=Math.max(s.rep,v)})});
-  const mx=Math.max(...t.S.map(s=>s.r)),hot=t.S.filter(s=>s.r>.88*mx&&s.rep>.8),steady=hot.reduce((n,s)=>n+s.z-s.a,0)>t.n*.45;
-  // in a song that stays loud, only a clear lift from the part before counts as a likely chorus
-  t.S.forEach((s,i)=>s.peak=hot.includes(s)&&(!steady||i>0&&s.r-t.S[i-1].r>.12));t.S.forEach((s,i)=>{s.label=i==0&&s.r<.85*mx?'Intro':i==t.S.length-1&&s.r<.85*mx?'Ending':s.peak?'Likely chorus or drop':s.r>.85*mx?'High-energy part':s.r<.6*mx?'Quiet part':'Medium-energy part'});
+  label(t);
   const c=avg(0,t.n).c,M=[6.35,2.23,3.48,2.33,4.38,4.09,2.52,5.19,2.39,3.66,2.29,2.88],m=[6.33,2.68,3.52,5.38,2.6,3.53,2.54,4.75,3.98,2.69,3.34,3.17];
   const corr=(p,q)=>{const a=mean(p),b=mean(q);return cos(p.map(v=>v-a),q.map(v=>v-b))};let kb=-2;for(let k=0;k<12;k++)for(const[i,pr]of[M,m].entries()){const v=corr(c.map((_,j)=>c[(j+k)%12]),pr);if(v>kb){kb=v;t.key=[k,i]}}
   const major=t.key[1]?(t.key[0]+3)%12:t.key[0];t.cam=((major*7+7)%12+1)+(t.key[1]?'A':'B');}
+
+// Marks how surely each part returns elsewhere (rep), and which parts are likely choruses or drops (peak and label).
+// It needs only the bars, so a saved song can be labelled again without its sound.
+export function label(t){const n=t.n,B=t.B;
+  // How different the notes of every pair of bars are, measured against what is normal inside this song
+  const D=Array.from({length:n},(_,i)=>Float32Array.from({length:n},(_,j)=>1-cos(B[i].c,B[j].c))),some=[];for(let i=0;i<n;i+=2)for(let j=i+4;j<n;j+=3)some.push(D[i][j]);some.sort((p,q)=>p-q);
+  const usual=Math.max(.02,some[some.length>>1]||0);
+  // Two runs of bars match when their notes follow each other bar by bar and they are about as loud
+  const match=(a,b,len)=>{let d=0,p=0,q=0;for(let k=0;k<len;k++){d+=D[a+k][b+k];p+=B[a+k].r;q+=B[b+k].r}return clamp(1-.35*d/len/usual,0,1)-Math.max(0,Math.abs(p-q)/len-.05)};
+  for(const s of t.S){const len=Math.min(8,s.z-s.a);s.rep=0;for(let b=0;b+len<=n;b++)if(b+len<=s.a||b>=s.z)s.rep=Math.max(s.rep,match(s.a,b,len))}
+  const mx=Math.max(...t.S.map(s=>s.r)),bars=B.map(b=>b.r).sort((p,q)=>p-q),middle=bars[n>>1],top=Math.max(0,...t.S.filter(s=>s.rep>.7).map(s=>s.r)); // one loud part that never returns must not hide the choruses
+  // A chorus or drop is among the loudest parts that return, and stands out: a clear lift from the part before, or above the song's usual level
+  t.S.forEach((s,i)=>{const lift=i?s.r-t.S[i-1].r:0;s.peak=s.rep>.7&&s.r>.88*top&&(lift>.12||s.r-middle>.08&&lift>.04)});
+  // A part that leads straight into a louder one that returns is the verse before it
+  t.S.forEach((s,i)=>{const q=t.S[i+1];if(s.peak&&q&&q.rep>.7&&q.r-s.r>.06)s.peak=false});
+  t.S.forEach((s,i)=>{s.label=i==0&&s.r<.85*mx?'Intro':i==t.S.length-1&&s.r<.85*mx?'Ending':s.peak?'Likely chorus or drop':s.r>.85*mx?'High-energy part':s.r<.6*mx?'Quiet part':'Medium-energy part'})}
 export const at=(t,b)=>t.start+b*t.bar;
 
 // 0 to 1: how energetic the whole song feels, from its speed, brightness and how much of it is loud
