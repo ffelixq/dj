@@ -50,13 +50,15 @@ export function leave(t, entry, length = 'medium') {
   return options.reduce((p, q) => (score(q) > score(p) ? q : p)).z;
 }
 
-// A mixing style for this pair. "auto" lets the app decide.
+// A mixing style for this pair. "auto" lets the app decide. from and to: how loud the parts either side are, 0 to about 1.
 export function style(match, notes, from, to, prefs) {
-  const bars = Number(prefs.bars) || null;
-  if (!match) return { style: 'cut', bars: 0, why: 'A hard cut, because the speeds are too far apart to blend.' };
-  if (prefs.style && prefs.style !== 'auto') return { style: prefs.style, bars: prefs.style === 'cut' ? 0 : bars ?? 4, why: 'Your usual transition.' };
-  if (notes < .7) return { style: 'cut', bars: 0, why: 'A hard cut, because the notes may clash if they overlap.' };
+  const bars = Number(prefs.bars) || null, usual = prefs.style && prefs.style !== 'auto' ? prefs.style : null, none = s => s === 'cut' || s === 'echo';
+  if (!match) return usual === 'cut' || !usual && to - from > .25 ? { style: 'cut', bars: 0, why: 'A hard cut, because the speeds are too far apart to blend.' } : { style: 'echo', bars: 0, why: 'The old song echoes away, because the speeds are too far apart to blend.' };
+  if (usual) return { style: usual, bars: none(usual) ? 0 : bars ?? 4, why: 'Your usual transition.' };
+  if (notes < .7) return to - from < -.2 ? { style: 'echo', bars: 0, why: 'The old song echoes away, because the next part is quieter and the notes may clash if they overlap.' } : { style: 'cut', bars: 0, why: 'A hard cut, because the notes may clash if they overlap.' };
   if (from < .65 && to < .8) return { style: 'fade', bars: bars ?? 8, why: 'A long blend, because both parts are calm.' };
+  if (to - from > .2) return { style: 'filter', bars: bars ?? 4, why: 'A filter sweep, because the next part has more energy and the sweep builds up to it.' };
+  if (prefs.voices) return { style: 'instrumental', bars: bars ?? 4, why: 'An instrumental blend: the old song loses its singing first, so two singers never clash.' };
   return { style: 'bass', bars: bars ?? 4, why: 'A bass swap, so the two bass lines never play together.' };
 }
 
@@ -75,7 +77,7 @@ export function rank(songs, now, event, prefs, year = new Date().getFullYear()) 
     if (!parts.length) continue;
     const r = speed(now.track.bpm, t.bpm), off = Math.abs(r - 1), match = off <= max, genre = liked.find(g => hasGenre(song, g)), best = parts[0], gap = song.energy - target, reasons = [];
     let score = 2 * (match ? 1 - .6 * off / max : -.4) + .5 * best.score + 1.6 * (1 - Math.min(1, Math.abs(gap) * 2.2));
-    reasons.push(match ? off < .005 ? 'same speed' : `${(off * 100).toFixed(off < .0995 ? 1 : 0)}% speed change` : `speed is ${(off * 100).toFixed(0)}% apart, so it needs a hard cut`);
+    reasons.push(match ? off < .005 ? 'same speed' : `${(off * 100).toFixed(off < .0995 ? 1 : 0)}% speed change` : `speed is ${(off * 100).toFixed(0)}% apart, so the two cannot overlap for long`);
     reasons.push(best.notes > .88 ? 'notes fit closely' : best.notes > .75 ? 'notes fit fairly well' : 'notes may clash');
     if (Math.abs(gap) < .12) reasons.push(lift > 0 ? 'lifts the energy' : lift < 0 ? 'cools things down' : 'keeps the energy where you want it');
     else reasons.push(gap > 0 ? 'more energetic than planned' : 'calmer than planned');

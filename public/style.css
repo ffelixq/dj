@@ -80,3 +80,15 @@ summary{font-weight:700;min-height:44px;display:flex;align-items:center;cursor:p
 @media(max-width:900px){.two,.even,#booth .two{grid-template-columns:minmax(0,1fr)}.tiles{grid-template-columns:repeat(3,minmax(0,1fr))}.wide{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:700px){.deck{grid-template-columns:minmax(0,1fr)}.knobs{grid-template-columns:repeat(4,minmax(0,1fr))}.deck .wave{height:84px}.song{font-size:18px}.rows>li{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:480px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.wide{grid-template-columns:minmax(0,1fr)}.head .acts{flex-wrap:wrap}}
+/* Sound: deck versions and recording */
+.deck .versions{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:15px;font-weight:600}
+.deck .versions button{min-height:44px;padding:8px 12px;font-size:15px}
+.deck .versions button[aria-pressed=true]{background:#fff;color:#10131f;border-color:#fff}
+.deck .versions .state{margin-left:6px}
+#tape{border-bottom:1px solid var(--line)}
+#tape h3{font-size:16px;margin:0 0 4px}
+#tape .plain{margin:0 0 20px;padding-left:20px;max-width:70ch}
+#tape .two{margin-top:12px}
+#tape .tracks{margin:0 0 20px}
+#tape .tracks>li{padding:8px 0;grid-template-columns:minmax(0,1fr) auto}
+#tape .credits{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--soft);padding:14px;border-radius:4px;margin-bottom:16px;max-width:90ch;font-size:15px}
