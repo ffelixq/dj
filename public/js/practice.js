@@ -43,7 +43,7 @@ export function practice(box, tools) {
   // Before it starts, both songs wait at the place where they will meet
   let ready = null; const rest = () => { if (!ready || n) return; const { a, b, exit, cut } = ready, end = at(a.track, exit), len = BARS * a.track.bar, mix = [2, 2 + len]; moving(wave.a, { item: a, line: new Line(0, end - 2 - len), mix }, 0, true); moving(wave.b, { item: b, line: new Line(2 + len, at(b.track, cut.bar)), mix }, 0, false); };
   two().then(x => { ready = x; title.a.textContent = `Song A: ${x.a.song.title}`; title.b.textContent = `Song B: ${x.b.song.title}`; rest(); }).catch(() => {});
-  const seen = new ResizeObserver(rest); seen.observe(wave.a);
+  const seen = new ResizeObserver(rest); seen.observe(wave.a); addEventListener('resize', rest);
   const start = button('Start', async () => {
     if (n) return quiet(); start.disabled = true; read.textContent = 'Getting the songs ready'; result.replaceChildren(); made = null;
     try {
@@ -72,5 +72,5 @@ export function practice(box, tools) {
     } catch (e) { read.textContent = 'Finished'; tools.say(`The two versions could not be compared. ${e.message}`); }
   }
   const listen = (text, which) => { let m = null; const b = button(text, async () => { if (m) return quiet(); const got = made; m = await begin(() => { m = null; b.textContent = text; }); if (!m) return; b.textContent = 'Stop'; const s = m.ctx.createBufferSource(); s.buffer = got[which]; s.connect(m.ctx.destination); s.start(0, Math.max(0, got.first)); s.onended = () => m && quiet(); }); return b; };
-  tools.acts.append(button('Reset the EQ', () => { for (const id of Object.keys(REST)) if (id !== 'x') { inputs[id].value = REST[id]; turn(id, REST[id]); } }), start); box.append(read, h('div', { className: 'mixpair' }, deck('a'), deck('b')), slide('x', 'Crossfader: A on the left, B on the right', 0, 1, .01), source, result); return () => seen.disconnect();
+  tools.acts.append(button('Reset the EQ', () => { for (const id of Object.keys(REST)) if (id !== 'x') { inputs[id].value = REST[id]; turn(id, REST[id]); } }), start); box.append(read, h('div', { className: 'mixpair' }, deck('a'), deck('b')), slide('x', 'Crossfader: A on the left, B on the right', 0, 1, .01), source, result); return () => seen.disconnect(); removeEventListener('resize', rest);
 }

@@ -1,18 +1,28 @@
-/* Every colour in the app. To change the look, change only this file. */
+/* Every colour in the app, in four sets. js/theme.js lists the same names, and theme-start.js puts the chosen one on the page before it is drawn. */
 :root {
   color-scheme: dark;
-  --ground: #0A0A0A;  /* behind everything */
-  --panel: #161616;   /* the lower part of a screen */
-  --button: #2A2A2C;
-  --row: #343439;     /* the chosen row */
-  --zone: #2C2C33;    /* where two songs overlap */
-  --line: #4A4A52;    /* switches and thin lines */
-  --dim: #6A6A74;     /* waveform parts that are not chosen */
-  --ring: #80808A;
-  --edge: #8C8C96;    /* the outline of a key label */
-  --quiet: #B4B2B0;   /* quieter text */
-  --soft: #C8C6C3;    /* quieter text on a row */
-  --text: #F6F4F1;
-  --now: #6C8BFF;     /* always the song that is playing */
-  --next: #FF7043;    /* always the next song */
+  /* Neon club */
+  --ground: #000000; /* behind everything */
+  --panel: #100E18; /* the lower part of a screen */
+  --button: #252134;
+  --row: #332B4D; /* the chosen row */
+  --zone: #2B2348; /* where two songs overlap */
+  --line: #4B4368; /* switches and thin lines */
+  --dim: #6C6390; /* waveform parts that are not chosen */
+  --ring: #8279A6;
+  --edge: #8F86B3; /* the outline of a key label */
+  --quiet: #B9B3CC; /* quieter text */
+  --soft: #CBC6DA; /* quieter text on a row */
+  --text: #F6F3FF;
+  --now: #FF5CA8; /* always the song that is playing, and the main action */
+  --next: #54D1FF; /* always the next song */
 }
+
+/* Midnight city */
+:root[data-theme=midnight] { --ground: #050A22; --panel: #0C1435; --button: #1C2856; --row: #27376F; --zone: #22316B; --line: #3D4E8C; --dim: #5668A8; --ring: #6D7FBD; --edge: #7C8DC8; --quiet: #AEB9DE; --soft: #C3CCE8; --text: #F2F5FF; --now: #FFB547; --next: #8EA6FF; }
+
+/* Demo colours */
+:root[data-theme=demo] { --ground: #0A0A0A; --panel: #161616; --button: #2A2A2C; --row: #343439; --zone: #2C2C33; --line: #4A4A52; --dim: #6A6A74; --ring: #80808A; --edge: #8C8C96; --quiet: #B4B2B0; --soft: #C8C6C3; --text: #F6F4F1; --now: #6C8BFF; --next: #FF7043; }
+
+/* Red room */
+:root[data-theme=red] { --ground: #0B0406; --panel: #1A0B0F; --button: #351A21; --row: #4A222C; --zone: #451D28; --line: #6B3540; --dim: #8C525E; --ring: #A2656F; --edge: #AD737D; --quiet: #D0AEB3; --soft: #DEC3C7; --text: #FFF3F0; --now: #FF5A4F; --next: #FFD08A; }

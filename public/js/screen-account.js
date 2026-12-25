@@ -29,6 +29,7 @@ async function clearAll() {
   const db = await new Promise((ok, no) => { const r = indexedDB.open('dj'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); }), names = [...db.objectStoreNames];
   await new Promise((ok, no) => { const t = db.transaction(names, 'readwrite'); for (const n of names) t.objectStore(n).clear(); t.oncomplete = ok; t.onerror = t.onabort = () => no(new Error('This browser could not clear its storage.')); }); db.close();
   for (const name of await globalThis.caches?.keys().catch(() => []) ?? []) await caches.delete(name);
+  localStorage.removeItem('dj-colours');
 }
 
 function status() {

@@ -52,3 +52,10 @@ body:has(#board:not([hidden])) .foot, body:has(#board:not([hidden])) #note { dis
   .fine { grid-template-columns: 1fr 1fr; gap: 9px 7px; } .plays { flex: 2 1 220px; }
 }
 @media (max-width: 759px) { #board > :not(.toosmall, .sr) { display: none; } #board .toosmall { display: block; } #showkeys { display: none; } }
+/* Key labels sit in the corner of the small pads, so the words keep the whole width */
+#board .pad.tall { position: relative; } #board .pad.tall .k { position: absolute; right: 6px; bottom: 6px; }
+@media (max-width: 1180px) and (min-width: 760px) {
+  #board.keys .k { min-width: 18px; height: 18px; padding: 0 4px; font-size: 11px; border-width: 1px; } #board.keys .pad.tall .k { right: 4px; bottom: 4px; }
+  #board.keys .pad:not(.play, .tall) { font-size: 13px; padding-inline: 7px; gap: 3px; } #board.keys .pad.tall { font-size: 13px; padding-inline: 7px; } #board.keys .what .word { font-size: 12px; }
+}
+@media (max-width: 900px) and (min-width: 760px) { body:has(#board:not([hidden])) .top { gap: 12px; white-space: nowrap; } body:has(#board:not([hidden])) .top :is(button, a) { font-size: 14px; } body:has(#board:not([hidden])) .top :is(#showkeys, #openboard) { padding-inline: 10px; } }

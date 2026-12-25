@@ -22,7 +22,7 @@ function player(text, start, tools, props = {}) {
 }
 const MAIN = { className: 'main' };
 // Draws once the canvas has a size, and again whenever that changes. Returns a function that stops it.
-const drawn = (canvas, draw) => { const seen = new ResizeObserver(draw); seen.observe(canvas); return () => seen.disconnect(); };
+const drawn = (canvas, draw) => { const seen = new ResizeObserver(draw); seen.observe(canvas); addEventListener('resize', draw); return () => { seen.disconnect(); removeEventListener('resize', draw); }; }; // 'resize' also comes when the colours change
 const LOUD = 60; // bars drawn for each join
 // The loudness of a song from one time to another, as bars around the middle
 function strip(g, item, colour, from, to, x0, x1, H) {

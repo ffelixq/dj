@@ -24,6 +24,11 @@ a { color: inherit; text-underline-offset: 3px; } a:hover { color: var(--now); }
 .top nav { display: flex; gap: 26px; }
 .top nav button { background: none; padding: 0; color: var(--quiet); } .top nav button[aria-current] { color: var(--text); }
 .top .opt { margin-left: auto; display: flex; align-items: center; gap: 20px; }
+/* The colour menu */
+.colours { position: relative; } #colours { background: none; padding: 0 4px; display: flex; align-items: center; gap: 8px; color: var(--quiet); }
+.swatch { width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--text); flex: none; }
+#coloursets { position: absolute; z-index: 5; left: -10px; top: 50px; width: 250px; background: var(--panel); border: 2px solid var(--line); border-radius: 16px; padding: 14px; display: grid; gap: 6px; }
+#coloursets button { display: flex; align-items: center; gap: 12px; padding: 0 12px; min-height: 50px; text-align: left; } #coloursets [aria-pressed=true] .swatch { border-color: var(--ground); }
 #note { background: var(--ground); padding: 0 var(--side) 10px; font-weight: 700; max-width: none; } #note:empty { display: none; }
 .title { padding: 10px var(--side) 18px; display: flex; gap: 14px 24px; align-items: center; flex-wrap: wrap; }
 .act { display: flex; align-items: center; gap: 12px; padding: 16px var(--side) 22px; flex-wrap: wrap; }
@@ -65,6 +70,7 @@ summary { font-weight: 700; min-height: 44px; display: flex; align-items: center
   :root { --side: 18px; }
   h1 { font-size: 30px; }
   .top { padding: 10px var(--side); flex-wrap: wrap; } .top nav { order: 3; width: 100%; justify-content: space-between; gap: 0; }
+  #colours .word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } #colours { min-width: 44px; justify-content: center; } .colours { margin-left: auto; } .colours + .opt { margin-left: 0; } #coloursets { left: auto; right: -10px; }
   .title { padding: 8px var(--side) 14px; } .act { padding: 14px var(--side) 18px; } .act .main { flex: 1 1 100%; } .say { font-size: 19px; flex: 1 1 100%; }
   .tabs { gap: 4px 20px; } .tabs button { font-size: 16px; }
   .two { grid-template-columns: minmax(0, 1fr); }
