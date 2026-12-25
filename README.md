@@ -36,6 +36,7 @@ Cloudflare rebuilds the app after every merge to `main`, using `wrangler.jsonc`.
 | `public/js/set.js` | Runs a set from start to finish |
 | `public/js/stems.js`, `stem-work.js`, `stem-math.js` | Splits singing from the rest of a song, on the device |
 | `public/voices/` | The model and engine for that, 52 MB, loaded only on request. Sources and licences are in `NOTICE.txt` |
+| `public/js/screen-board.js`, `board-engine.js`, `board-deck.js` | The DJ board: its screen and keys, taking the set over and giving it back, and the sound of its two decks |
 | `public/js/recorder.js`, `screen-record.js` | Records the set, with its song list and credits |
 | `public/js/collection.js`, `store.js` | The library saved in the browser |
 | `public/js/copies.js`, `playlists.js`, `tags.js` | Copies of the same song, playlists, and facts stored inside files |
