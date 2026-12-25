@@ -1,4 +1,4 @@
-import { readLicence, ownFile } from './library.mjs';
+import { readLicence, ownFile } from '../public/js/library.js';
 
 async function json(url, signal, fetcher) {
   const r = await fetcher(url, { signal });
@@ -12,12 +12,12 @@ export const jamendo = (clientId, fetcher = fetch) => {
     const q = new URLSearchParams({ client_id: clientId, format: 'json', include: 'musicinfo', audioformat: 'mp32', ...params });
     const d = await json(`https://api.jamendo.com/v3.0/tracks/?${q}`, signal, fetcher);
     if (d.headers?.status !== 'success') throw new Error(d.headers?.error_message || 'Jamendo refused the request');
-    return d.results.map(t => ({ key: `jamendo:${t.id}`, source: 'jamendo', title: t.name, artist: t.artist_name, seconds: num(t.duration), isrc: null,
+    return d.results.map(t => ({ key: `jamendo:${t.id}`, source: 'jamendo', title: t.name, artist: t.artist_name, seconds: num(t.duration), isrc: null, year: num(String(t.releasedate ?? '').slice(0, 4)),
       audio: t.audio, page: t.shareurl, licence: readLicence(t.license_ccurl), licenceUrl: t.license_ccurl, genres: t.musicinfo?.tags?.genres ?? [], kbps: null }));
   };
   return {
     id: 'jamendo',
-    search: (query, { limit = 20, signal } = {}) => ask({ search: query, limit, ccnd: 'false' }, signal),
+    search: (query, { limit = 20, signal, tag = false } = {}) => ask({ ...(tag ? { fuzzytags: query, order: 'popularity_total', durationbetween: '90_480' } : { search: query }), limit, ccnd: 'false' }, signal),
     get: async (id, { signal } = {}) => (await ask({ id, limit: 1 }, signal))[0] ?? null,
   };
 };

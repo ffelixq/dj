@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { compare, group, readLicence, searchAll, splitTitle, bestCopy } from './library.mjs';
+import { compare, group, readLicence, searchAll, splitTitle, bestCopy } from '../public/js/library.js';
 import { jamendo, openverse, myMusic } from './sources.mjs';
 
 const by = readLicence('https://creativecommons.org/licenses/by/3.0/');

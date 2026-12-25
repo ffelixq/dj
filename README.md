@@ -1,15 +1,33 @@
 # DJ app
 
-Search Jamendo or load your own files, then hear several cuts of the next song before choosing one.
+Helps a DJ choose the next song, the best cut and the transition for the event in front of them. It can also run the whole set.
 
-Run it with Node 20 or later, from this folder:
+## Run it
+
+You need Node 20 or later. From this folder:
 
     JAMENDO_CLIENT_ID=your-id npm start
 
-Then open http://localhost:4173. Run the tests with `npm test`.
+Open http://localhost:4173. Run the tests with `npm test`.
 
-- `JAMENDO_CLIENT_ID` is required for Discover. It never reaches the browser.
-- `APP_PASSCODE` is optional. When set, the browser asks for it (any username). Set it on any public host.
-- `PORT` and `HOST` are optional.
+- `JAMENDO_CLIENT_ID` turns on song search. It never reaches the browser.
+- `APP_PASSCODE` locks the app. The browser asks for it, with any username. The online version refuses to open without one.
 
-Songs pass through the server while playing and are never saved. Jamendo's free API is for non-commercial use, and every song shows its artist, licence and Jamendo link.
+## How it goes live
+
+Cloudflare rebuilds the app after every merge to `main`, using `wrangler.jsonc`. It runs the tests first. Both settings above are kept in Cloudflare as secrets, never in this repository.
+
+## Where things are
+
+| File | Job |
+| --- | --- |
+| `worker.mjs` | The server: passcode, song search and song sound. `server.mjs` runs it on a computer |
+| `library/` | Connections to music platforms |
+| `public/js/analyse.js` | Finds the beat, bars, parts, key and energy |
+| `public/js/choose.js` | Ranks the next songs, cuts and transitions |
+| `public/js/mixer.js`, `stretch.js` | The two decks, transitions and speed matching |
+| `public/js/set.js` | Runs a set from start to finish |
+| `public/js/collection.js`, `store.js` | The library saved in the browser |
+| `public/js/screen-*.js`, `state.js`, `ui.js` | The screens |
+
+Jamendo's free connection is for non-commercial use. Every song shows its artist, licence and Jamendo link.

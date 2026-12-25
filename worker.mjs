@@ -1,7 +1,7 @@
-// Cloudflare version of server.mjs. Same rules: passcode, no ND songs, Jamendo hosts only, nothing saved.
-import { searchAll } from './library/library.mjs';
+// The server. Cloudflare runs it online and server.mjs runs it on a computer.
+// Rules: passcode first, no songs that forbid changes, Jamendo hosts only, and no song is saved here.
+import { searchAll } from './public/js/library.js';
 import { jamendo } from './library/sources.mjs';
-import page from './public/index.html';
 
 const plainHeaders = { 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' };
 const reply = (status, body, more = {}) => new Response(typeof body === 'string' ? body : JSON.stringify(body), { status, headers: { 'content-type': 'application/json; charset=utf-8', ...plainHeaders, ...more } });
@@ -18,29 +18,29 @@ export default {
     try {
       const url = new URL(req.url), ip = req.headers.get('cf-connecting-ip') ?? 'local';
       if (url.pathname === '/health') return reply(200, { ok: true });
-      if (!env.APP_PASSCODE) return reply(503, { error: 'The passcode is not set up.' });
-      if (!await same(passcodeFrom(req), env.APP_PASSCODE)) {
+      if (!env.APP_PASSCODE && !env.OPEN) return reply(503, { error: 'The passcode is not set up.' });
+      if (!env.OPEN && !await same(passcodeFrom(req), env.APP_PASSCODE)) {
         if (busy(`login ${ip}`)) return reply(429, { error: 'Too many tries. Wait a minute.' });
         return reply(401, 'Passcode needed', { 'content-type': 'text/plain', 'www-authenticate': 'Basic realm="DJ app", charset="UTF-8"' });
       }
       if (req.method !== 'GET') return reply(405, { error: 'Not allowed' });
-      if (url.pathname === '/') return reply(200, page, { 'content-type': 'text/html; charset=utf-8' });
-      if (!url.pathname.startsWith('/api/')) return reply(404, { error: 'Not found' });
+      // Cloudflare serves the files in public/
+      if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(req);
       if (!env.JAMENDO_CLIENT_ID) return reply(503, { error: 'Jamendo is not set up on this server.' });
       if (busy(ip)) return reply(429, { error: 'Too many requests. Wait a minute.' });
-      const source = jamendo(env.JAMENDO_CLIENT_ID, (u, o) => fetch(u, o));
+      const source = jamendo(env.JAMENDO_CLIENT_ID, (u, o) => (env.FETCH ?? fetch)(u, o));
       if (url.pathname === '/api/search') {
         const q = (url.searchParams.get('q') ?? '').trim().slice(0, 100);
         if (!q) return reply(400, { error: 'Type something to search for.' });
-        const { songs, problems } = await searchAll([source], q, { limit: 40, commercial: url.searchParams.get('paid') === '1' });
+        const { songs, problems } = await searchAll([source], q, { limit: 40, commercial: url.searchParams.get('paid') === '1', tag: url.searchParams.get('tag') === '1' });
         if (problems.length) { console.error('search', problems); return reply(502, { error: 'Jamendo did not answer. Try again.' }); }
-        return reply(200, { songs: songs.filter(s => s.seconds >= 30 && s.seconds <= 900).map(s => ({ id: s.play.key, title: s.title, artist: s.artist, seconds: s.seconds, genres: s.play.genres, licence: s.play.licence, licenceUrl: s.play.licenceUrl, page: s.play.page, versions: s.copies.length })) });
+        return reply(200, { songs: songs.filter(s => s.seconds >= 30 && s.seconds <= 900).map(s => ({ id: s.play.key, title: s.title, artist: s.artist, seconds: s.seconds, genres: s.play.genres, year: s.play.year, licence: s.play.licence, licenceUrl: s.play.licenceUrl, page: s.play.page, versions: s.copies.length })) });
       }
       const id = url.pathname.match(/^\/api\/audio\/jamendo:(\d{1,12})$/)?.[1];
       if (!id) return reply(404, { error: 'Not found' });
       const track = await source.get(id, { signal: AbortSignal.timeout(8000) });
       if (!track?.licence.mix || !track.audio || !isJamendo(track.audio)) return reply(403, { error: 'This song cannot be mixed.' });
-      const up = await fetch(track.audio, { signal: req.signal });
+      const up = await (env.FETCH ?? fetch)(track.audio, { signal: req.signal });
       if (!up.ok || !up.body || (up.url && !isJamendo(up.url))) return reply(502, { error: 'Jamendo could not send this song.' });
       const head = { 'content-type': 'audio/mpeg', ...plainHeaders };
       if (up.headers.get('content-length') && !up.headers.get('content-encoding')) head['content-length'] = up.headers.get('content-length');

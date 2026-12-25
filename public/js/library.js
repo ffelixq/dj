@@ -65,8 +65,8 @@ export function group(tracks) {
 }
 
 // Search every source at once. One slow or broken source does not stop the others.
-export async function searchAll(sources, query, { limit = 20, timeout = 6000, commercial = false } = {}) {
-  const settled = await Promise.allSettled(sources.map(s => s.search(query, { limit, signal: AbortSignal.timeout(timeout) })));
+export async function searchAll(sources, query, { limit = 20, timeout = 6000, commercial = false, tag = false } = {}) {
+  const settled = await Promise.allSettled(sources.map(s => s.search(query, { limit, tag, signal: AbortSignal.timeout(timeout) })));
   const problems = [], lists = [];
   settled.forEach((r, i) => r.status === 'fulfilled' ? lists.push(r.value) : problems.push({ source: sources[i].id, message: String(r.reason?.message ?? r.reason) }));
   // Take turns so the first source does not fill the top of the list.

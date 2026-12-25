@@ -1,59 +1,34 @@
+// Runs the same app as worker.mjs on a computer, for building and testing.
 import { createServer } from 'node:http';
-import { readFile } from 'node:fs/promises';
+import { readFile, readdir } from 'node:fs/promises';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
-import { createHash, timingSafeEqual } from 'node:crypto';
-import { searchAll } from './library/library.mjs';
-import { jamendo } from './library/sources.mjs';
+import worker from './worker.mjs';
 
-const same = (a, b) => timingSafeEqual(createHash('sha256').update(a).digest(), createHash('sha256').update(b).digest());
-const send = (res, code, body, type = 'application/json; charset=utf-8') => { res.writeHead(code, { 'content-type': type, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }); res.end(typeof body === 'string' || Buffer.isBuffer(body) ? body : JSON.stringify(body)); };
-const isJamendo = u => { const { protocol, hostname } = new URL(u); return protocol === 'https:' && (hostname === 'jamendo.com' || hostname.endsWith('.jamendo.com')); };
+const TYPES = { html: 'text/html; charset=utf-8', css: 'text/css; charset=utf-8', js: 'text/javascript; charset=utf-8', svg: 'image/svg+xml', wasm: 'application/wasm', onnx: 'application/octet-stream', json: 'application/json' };
+const root = new URL('./public/', import.meta.url);
+// Stands in for Cloudflare's file serving. Only files that really are in public/ can be opened.
+export const ASSETS = { async fetch(req) {
+  const path = decodeURIComponent(new URL(req.url).pathname), name = path === '/' ? 'index.html' : path.slice(1), type = TYPES[name.split('.').pop()];
+  const files = (await readdir(root, { recursive: true })).map(f => f.replaceAll('\\', '/'));
+  return type && files.includes(name) ? new Response(await readFile(new URL(name, root)), { headers: { 'content-type': type, 'cache-control': 'no-store' } }) : new Response('Not found', { status: 404 });
+} };
 
-export function app({ clientId, passcode = '', fetcher = fetch, page = new URL('./public/index.html', import.meta.url) }) {
-  const source = jamendo(clientId, fetcher), hits = new Map();
-  const busy = ip => { const now = Date.now(), list = (hits.get(ip) ?? []).filter(t => now - t < 60000); list.push(now); hits.set(ip, list); if (hits.size > 5000) hits.clear(); return list.length > 60; };
+export function app(env) {
   return createServer(async (req, res) => {
+    const stop = new AbortController(); res.on('close', () => stop.abort());
     try {
-      const url = new URL(req.url, 'http://app');
-      if (url.pathname === '/health') return send(res, 200, { ok: true });
-      if (passcode) {
-        const given = Buffer.from((req.headers.authorization ?? '').replace(/^Basic /, ''), 'base64').toString().split(':').slice(1).join(':');
-        if (busy(`login ${req.socket.remoteAddress}`) && !same(given, passcode)) return send(res, 429, { error: 'Too many tries. Wait a minute.' });
-        if (!same(given, passcode)) { res.setHeader('www-authenticate', 'Basic realm="DJ app", charset="UTF-8"'); return send(res, 401, 'Passcode needed', 'text/plain'); }
-      }
-      if (req.method !== 'GET') return send(res, 405, { error: 'Not allowed' });
-      if (url.pathname === '/') return send(res, 200, await readFile(page), 'text/html; charset=utf-8');
-      if (!url.pathname.startsWith('/api/')) return send(res, 404, { error: 'Not found' });
-      if (!clientId) return send(res, 503, { error: 'Jamendo is not set up on this server.' });
-      if (busy(req.socket.remoteAddress)) return send(res, 429, { error: 'Too many requests. Wait a minute.' });
-      if (url.pathname === '/api/search') {
-        const q = (url.searchParams.get('q') ?? '').trim().slice(0, 100);
-        if (!q) return send(res, 400, { error: 'Type something to search for.' });
-        const { songs, problems } = await searchAll([source], q, { limit: 40, commercial: url.searchParams.get('paid') === '1' });
-        if (problems.length) { console.error('search', problems); return send(res, 502, { error: 'Jamendo did not answer. Try again.' }); }
-        return send(res, 200, { songs: songs.filter(s => s.seconds >= 30 && s.seconds <= 900).map(s => ({ id: s.play.key, title: s.title, artist: s.artist, seconds: s.seconds, genres: s.play.genres, licence: s.play.licence, licenceUrl: s.play.licenceUrl, page: s.play.page, versions: s.copies.length })) });
-      }
-      const id = url.pathname.match(/^\/api\/audio\/jamendo:(\d{1,12})$/)?.[1];
-      if (!id) return send(res, 404, { error: 'Not found' });
-      const track = await source.get(id, { signal: AbortSignal.timeout(8000) });
-      if (!track?.licence.mix || !track.audio || !isJamendo(track.audio)) return send(res, 403, { error: 'This song cannot be mixed.' });
-      const stop = new AbortController(); res.on('close', () => stop.abort());
-      const up = await fetcher(track.audio, { signal: AbortSignal.any([stop.signal, AbortSignal.timeout(120000)]) });
-      if (!up.ok || !up.body || (up.url && !isJamendo(up.url))) return send(res, 502, { error: 'Jamendo could not send this song.' });
-      const head = { 'content-type': 'audio/mpeg', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' };
-      if (up.headers.get('content-length') && !up.headers.get('content-encoding')) head['content-length'] = up.headers.get('content-length');
-      res.writeHead(200, head);
-      await pipeline(Readable.fromWeb(up.body), res);
-    } catch (e) {
-      if (res.headersSent) return res.destroy();
-      console.error(e.message); send(res, 502, { error: 'Something went wrong. Try again.' });
-    }
+      const body = ['GET', 'HEAD'].includes(req.method) ? undefined : Readable.toWeb(req);
+      const headers = new Headers(Object.entries(req.headers).filter(([, v]) => typeof v === 'string')); headers.set('cf-connecting-ip', req.socket.remoteAddress ?? 'local');
+      const r = await worker.fetch(new Request(new URL(req.url, `http://${req.headers.host ?? 'localhost'}`), { method: req.method, headers, body, duplex: body && 'half', signal: stop.signal }), { ASSETS, ...env });
+      const out = Object.fromEntries(r.headers); if (r.headers.getSetCookie().length) out['set-cookie'] = r.headers.getSetCookie();
+      res.writeHead(r.status, out); r.body ? await pipeline(Readable.fromWeb(r.body), res) : res.end();
+    } catch (e) { if (!res.headersSent) { res.writeHead(500); res.end(); } else res.destroy(); if (!stop.signal.aborted) console.error(e.message); }
   });
 }
 
 if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).href) {
-  const port = Number(process.env.PORT) || 4173, host = process.env.HOST || (process.env.PORT ? '0.0.0.0' : '127.0.0.1');
+  const port = Number(process.env.PORT) || 4173, host = process.env.HOST || '127.0.0.1';
   if (host !== '127.0.0.1' && !process.env.APP_PASSCODE) { console.error('Set APP_PASSCODE before opening this app to other people.'); process.exit(1); }
-  app({ clientId: process.env.JAMENDO_CLIENT_ID, passcode: process.env.APP_PASSCODE }).listen(port, host, () => console.log(`DJ app: http://localhost:${port}`));
+  app({ JAMENDO_CLIENT_ID: process.env.JAMENDO_CLIENT_ID, APP_PASSCODE: process.env.APP_PASSCODE, OPEN: !process.env.APP_PASSCODE }).listen(port, host, () => console.log(`DJ app: http://localhost:${port}`));
 }
