@@ -45,7 +45,7 @@ export class Collection extends EventTarget {
     return { data, seconds: b.duration };
   }
   async finish(song, data, before) {
-    const r = await analyse(data, song.scale ?? 1); Object.assign(song, r, { added: song.added ?? Date.now() });
+    const r = await analyse(data, song.scale ?? 1); Object.assign(song, r, { added: song.added ?? Date.now(), updated: Date.now() });
     if (!Number.isFinite(song.track.bpm)) throw new Error('No beat was found.');
     await before?.(); await store.put('songs', song); this.songs = [...this.songs.filter(s => s.id !== song.id), song]; this.tell(); return song;
   }
@@ -55,7 +55,7 @@ export class Collection extends EventTarget {
   }
   // The beat was read at the wrong speed: study it again at half or double
   rescale(song, by) { return this.queue(song.title, async () => { const { data } = await this.listen(await this.sound(song)); return this.finish({ ...song, scale: (song.scale ?? 1) / by }, data); }); }
-  async save(song) { const { broken, ...keep } = song; await store.put('songs', keep); this.tell(); }
+  async save(song) { song.updated = Date.now(); const { broken, ...keep } = song; await store.put('songs', keep); this.tell(); }
   async remove(song) { await store.remove('songs', song.id); if (song.source === 'own') await store.remove('files', song.id); this.songs = this.songs.filter(s => s.id !== song.id); this.tell(); }
   maybe(song) { return this.songs.find(s => s.id !== song.id && compare(s, song) === 'maybe'); }
 }

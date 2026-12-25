@@ -2,6 +2,7 @@
 // Rules: passcode first, no songs that forbid changes, Jamendo hosts only, and no song is saved here.
 import { searchAll } from './public/js/library.js';
 import { jamendo } from './library/sources.mjs';
+import { accounts, isAccounts } from './accounts.mjs';
 
 const plainHeaders = { 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' };
 const reply = (status, body, more = {}) => new Response(typeof body === 'string' ? body : JSON.stringify(body), { status, headers: { 'content-type': 'application/json; charset=utf-8', ...plainHeaders, ...more } });
@@ -23,6 +24,7 @@ export default {
         if (busy(`login ${ip}`)) return reply(429, { error: 'Too many tries. Wait a minute.' });
         return reply(401, 'Passcode needed', { 'content-type': 'text/plain', 'www-authenticate': 'Basic realm="DJ app", charset="UTF-8"' });
       }
+      if (isAccounts(url.pathname)) return accounts(req, env, url, ip);
       if (req.method !== 'GET') return reply(405, { error: 'Not allowed' });
       // Cloudflare serves the files in public/
       if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(req);
