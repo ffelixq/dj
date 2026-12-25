@@ -1,5 +1,6 @@
 // Chooses what to play next, where to cut in, when to leave and how to mix. Pure maths, so it is easy to test.
 import { average, at, clamp, cos } from './analyse.js';
+import { reader } from './crowd.js';
 import { compare } from './library.js';
 
 export const EVENTS = {
@@ -16,6 +17,11 @@ export const GENRES = ['House', 'Techno', 'Trance', 'EDM', 'Drum and bass', 'Dub
 const ALSO = { edm: ['electronic', 'electro', 'dance'], drumandbass: ['drumnbass', 'dnb', 'jungle'], hiphop: ['rap', 'trap'], rb: ['rnb'], lounge: ['chillout', 'chill', 'downtempo'], latin: ['salsa', 'reggaeton', 'bossanova'], ambient: ['newage'] };
 const flat = s => String(s).toLowerCase().replace(/[^a-z]/g, '');
 export const hasGenre = (song, wanted) => { const w = flat(wanted), all = [w, ...(ALSO[w] ?? [])]; return (song.genres ?? []).some(g => { const f = flat(g); return all.some(x => f === x || (x.length > 3 && f.includes(x))); }); };
+
+// How much familiar music counts. Adventurous also rewards a clear step away from the event's genres.
+export const DARE = { safe: { name: 'Safe, music they know', known: 1.5, surprise: -.5 }, balanced: { name: 'Balanced', known: 1, surprise: 0 }, adventurous: { name: 'Adventurous, with surprises', known: .4, surprise: .5 } };
+// The app cannot hear lyrics. It only knows what the DJ marked and what the title says.
+export const isExplicit = song => song.explicit ?? /\bexplicit\b|[([]\s*dirty(\s+(version|mix|edit))?\s*[)\]]/i.test(song.title ?? '');
 
 // How much faster the next song must play to match, allowing for half and double time
 export function speed(aBpm, bBpm) { let r = aBpm / bBpm; while (r > 1.42) r /= 2; while (r < .71) r *= 2; return r; }
@@ -64,6 +70,7 @@ export function style(match, notes, from, to, prefs) {
 export function rank(songs, now, event, prefs, year = new Date().getFullYear()) {
   const current = now.song.energy, target = now.goal === 'up' ? clamp(current + .2, 0, 1) : now.goal === 'down' ? clamp(current - .25, 0, 1) : now.goal === 'same' ? current : planned(event, now.through ?? 0);
   const lift = target - current > .08 ? 1 : target - current < -.08 ? -1 : 0, max = (Number(prefs.tempo) || 8) / 100, liked = event.genres ?? [], age = AGES[event.age]?.age;
+  const dare = DARE[event.dare] ?? DARE.balanced, crowd = reader(event.crowd, songs, now, event);
   const out = [];
   for (const song of songs) {
     const t = song.track;
@@ -71,6 +78,7 @@ export function rank(songs, now, event, prefs, year = new Date().getFullYear()) 
     if (now.played?.some(p => p.id === song.id || compare(p, song) === 'same')) continue;
     if ((event.avoid ?? []).some(g => hasGenre(song, g))) continue;
     if (event.paid && song.licence?.commercial === false) continue;
+    if (event.clean && isExplicit(song)) continue;
     const parts = cuts(now.track, now.exit, t, { lift, learned: prefs.learned });
     if (!parts.length) continue;
     const r = speed(now.track.bpm, t.bpm), off = Math.abs(r - 1), match = off <= max, genre = liked.find(g => hasGenre(song, g)), best = parts[0], gap = song.energy - target, reasons = [];
@@ -79,10 +87,12 @@ export function rank(songs, now, event, prefs, year = new Date().getFullYear()) 
     reasons.push(best.notes > .88 ? 'notes fit closely' : best.notes > .75 ? 'notes fit fairly well' : 'notes may clash');
     if (Math.abs(gap) < .12) reasons.push(lift > 0 ? 'lifts the energy' : lift < 0 ? 'cools things down' : 'keeps the energy where you want it');
     else reasons.push(gap > 0 ? 'more energetic than planned' : 'calmer than planned');
-    if (genre) { score += 1.1; reasons.push(`${genre} suits this event`); }
-    if (age && song.year) { const was = song.year - (year - age); if (was >= 10 && was <= 25 || (age < 25 && year - song.year <= 5)) { score += .5; reasons.push('from this crowd’s younger years'); } }
-    if (song.liked) { score += .5; reasons.push('one of your favourites'); }
+    if (genre) { score += 1.1 * dare.known; reasons.push(`${genre} suits this event`); }
+    else if (dare.surprise && liked.length && song.genres?.length) { score += dare.surprise; if (dare.surprise > 0) reasons.push('a surprise outside the genres you picked'); }
+    if (age && song.year) { const was = song.year - (year - age); if (was >= 10 && was <= 25 || (age < 25 && year - song.year <= 5)) { score += .5 * dare.known; reasons.push('from this crowd’s younger years'); } }
+    if (song.liked) { score += .5 * dare.known; reasons.push('one of your favourites'); }
     if (now.played?.at(-1)?.artist === song.artist || now.song.artist === song.artist) score -= .6;
+    const felt = crowd?.(song); if (felt) { score += felt.score; if (felt.why) reasons.unshift(felt.why); }
     out.push({ song, score, cuts: parts, match, rate: r, reasons, mix: style(match, best.notes, average(now.track, now.exit - 4, now.exit).r, best.r, prefs) });
   }
   return out.sort((p, q) => q.score - p.score);
@@ -90,7 +100,7 @@ export function rank(songs, now, event, prefs, year = new Date().getFullYear()) 
 
 // Opening song: close to the first planned energy, in a wanted genre
 export function opener(songs, event) {
-  const want = planned(event, 0), ok = songs.filter(s => s.track && !s.hidden && !(event.avoid ?? []).some(g => hasGenre(s, g)) && !(event.paid && s.licence?.commercial === false));
+  const want = planned(event, 0), ok = songs.filter(s => s.track && !s.hidden && !(event.avoid ?? []).some(g => hasGenre(s, g)) && !(event.paid && s.licence?.commercial === false) && !(event.clean && isExplicit(s)));
   const score = s => -Math.abs(s.energy - want) * 2 + ((event.genres ?? []).some(g => hasGenre(s, g)) ? .8 : 0) + (s.liked ? .3 : 0);
   return ok.sort((p, q) => score(q) - score(p))[0] ?? null;
 }

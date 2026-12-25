@@ -47,7 +47,7 @@ export class DJSet extends EventTarget {
   // Puts a song on the other deck, ready to mix
   async choose(song, { byApp = false } = {}) {
     if (!this.now || this.busy) return;
-    const pick = this.list.find(p => p.song.id === song.id) ?? rank([song], { song: this.now.item.song, track: this.now.item.track, exit: this.exit, through: this.through, goal: this.goal, played: [] }, { ...this.event(), avoid: [], paid: false }, this.prefs())[0];
+    const pick = this.list.find(p => p.song.id === song.id) ?? rank([song], { song: this.now.item.song, track: this.now.item.track, exit: this.exit, through: this.through, goal: this.goal, played: [] }, { ...this.event(), avoid: [], paid: false, clean: false }, this.prefs())[0];
     if (!pick) { this.say(`${song.title} is too short to mix in.`); return; }
     const next = this.next = { song, cuts: pick.cuts.map(c => ({ ...c })), cut: 0, reasons: pick.reasons, mix: pick.mix, item: null, byApp }; this.tell();
     try { const item = await this.load(song); if (this.next === next) { next.item = item; this.replan(); } }

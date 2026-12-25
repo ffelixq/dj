@@ -1,15 +1,17 @@
 // What the whole app shares: the library, the set that is playing, and the DJ's event and preferences.
 import { EVENTS } from './choose.js';
 import { Collection } from './collection.js';
+import { Crowd } from './crowd.js';
 import { DJSet } from './set.js';
 import * as store from './store.js';
 
 export const my = {
-  event: { type: 'party', age: 'mixed', genres: [...EVENTS.party.genres], avoid: [], shape: 'build', minutes: 60, paid: false },
+  event: { type: 'party', age: 'mixed', genres: [...EVENTS.party.genres], avoid: [], shape: 'build', minutes: 60, paid: false, dare: 'balanced', clean: false },
   prefs: { style: 'auto', bars: '', play: 'medium', tempo: '8', learned: {}, sink: '' },
 };
 export const music = new Collection();
-export const set = new DJSet({ songs: () => music.songs, sound: s => music.sound(s), event: () => my.event, prefs: () => my.prefs });
+export const crowd = new Crowd();
+export const set = new DJSet({ songs: () => music.songs, sound: s => music.sound(s), event: () => ({ ...my.event, crowd: crowd.taps }), prefs: () => my.prefs });
 export const keep = () => { store.put('settings', my.event, 'event'); store.put('settings', my.prefs, 'prefs'); if (set.now) set.suggest(); };
 export async function open() { await music.open(); for (const k of ['event', 'prefs']) Object.assign(my[k], await store.get('settings', k)); }
 

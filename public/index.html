@@ -11,7 +11,7 @@
 <body>
 <header class="bar">
   <strong class="brand">DJ app</strong>
-  <nav aria-label="Main"><button data-view="event">Event</button><button data-view="music">Music</button><button data-view="booth">Booth</button></nav>
+  <nav aria-label="Main"><button data-view="event">Event</button><button data-view="music">Music</button><button data-view="booth">Booth</button><button data-view="learn">Learn</button></nav>
   <p id="note" role="status"></p>
 </header>
 
@@ -30,6 +30,12 @@
         <label>Energy plan<select name="shape"></select></label>
         <label>Set length<select name="minutes"><option value="30">30 minutes</option><option value="60">1 hour</option><option value="120">2 hours</option><option value="240">4 hours</option></select></label>
         <label class="check"><input type="checkbox" name="paid">This is a paid event, so only use songs that allow it</label>
+        <label>How adventurous<select name="dare"></select></label>
+        <div>
+          <label class="check"><input type="checkbox" name="clean">Clean songs only</label>
+          <p class="quiet">The app cannot hear lyrics. It only skips songs you mark as explicit and songs whose title says so, so check the others yourself.</p>
+          <details class="marks"><summary id="marks">Mark explicit songs</summary><input type="search" id="markfind" aria-label="Find a song to mark" placeholder="Find a song"><ul id="marklist"></ul></details>
+        </div>
       </div>
     </div>
     <h2>How you like to mix</h2>
@@ -78,12 +84,17 @@
     <label class="goal">Next energy<select id="goal"><option value="plan">Follow the plan</option><option value="up">Lift it</option><option value="same">Keep it level</option><option value="down">Cool it down</option></select></label>
     <button id="end">End set</button>
   </div>
+  <div id="crowd" role="group" aria-label="How is the crowd?"></div>
+  <div id="review"></div>
   <div class="two booth">
     <div id="ideas"></div>
     <div id="chosen"></div>
   </div>
   <details id="history"><summary>Played so far</summary><ol></ol><button id="copy">Copy the song list</button></details>
+  <details id="sets" hidden><summary>Past sets</summary><div></div></details>
 </section>
+
+<section id="learn" hidden></section>
 </main>
 </body>
 </html>

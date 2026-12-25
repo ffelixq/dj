@@ -28,6 +28,8 @@ Cloudflare rebuilds the app after every merge to `main`, using `wrangler.jsonc`.
 | `public/js/mixer.js`, `stretch.js` | The two decks, transitions and speed matching |
 | `public/js/set.js` | Runs a set from start to finish |
 | `public/js/collection.js`, `store.js` | The library saved in the browser |
+| `public/js/crowd.js` | What the crowd buttons do to the next songs, and past sets |
+| `public/js/lessons.js`, `exercises.js`, `practice.js`, `lesson-*.js` | The Learn screen |
 | `public/js/screen-*.js`, `state.js`, `ui.js` | The screens |
 
 Jamendo's free connection is for non-commercial use. Every song shows its artist, licence and Jamendo link.
