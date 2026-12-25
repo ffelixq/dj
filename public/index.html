@@ -58,38 +58,43 @@
 </section>
 
 <section id="music" hidden>
-  <h1>Your music</h1>
-  <div class="two even">
-    <div>
-      <h2>Add your own files</h2>
-      <p class="quiet">They stay in this browser and are never uploaded. MP3, M4A, FLAC, WAV and Ogg work in most browsers.</p>
-      <label class="button">Choose files<input type="file" id="files" accept="audio/*,.mp3,.m4a,.aac,.flac,.wav,.ogg,.oga,.opus,.aif,.aiff,.webm" multiple></label>
-      <div id="space" class="quiet"></div>
+  <div class="up">
+    <div class="title"><h1>Your music</h1></div>
+    <div class="find">
+      <form id="find" role="search"><input type="search" id="q" aria-label="Search your library and new songs" placeholder="Search your library and new songs" maxlength="100" enterkeyhint="search" autocomplete="off"></form>
+      <label class="button main">Add my files<input type="file" id="files" accept="audio/*,.mp3,.m4a,.aac,.flac,.wav,.ogg,.oga,.opus,.aif,.aiff,.webm" multiple></label>
     </div>
-    <form id="find" role="search">
-      <h2>Find new songs</h2>
-      <p class="quiet" id="platforms">Independent songs that allow remixing.</p>
-      <div class="acts"><input type="search" id="q" aria-label="Search for new songs" placeholder="Artist, song or genre" maxlength="100"><button class="solid">Search</button></div>
-    </form>
   </div>
-  <p id="silent" hidden></p>
-  <ol id="found" class="rows"></ol>
-  <div id="playlists"></div>
-  <div class="head"><h2 id="count">Library</h2><div class="acts"><input type="search" id="filter" aria-label="Search your library" placeholder="Search your library"><select id="sort" aria-label="Sort by"><option value="added">Newest first</option><option value="title">Title</option><option value="artist">Artist</option><option value="bpm">Speed</option><option value="energy">Energy</option></select></div></div>
-  <details id="filters"><summary>Filters</summary>
-    <div class="fields filters">
-      <label>Platform<select id="f-platform"></select></label>
-      <label>Genre<select id="f-genre"></select></label>
-      <label>Energy<select id="f-energy"><option value="">Any</option><option value="calm">Calm</option><option value="medium energy">Medium</option><option value="high energy">High</option></select></label>
-      <label>Slowest BPM<input type="number" id="f-slow" min="40" max="220" inputmode="numeric" placeholder="Any"></label>
-      <label>Fastest BPM<input type="number" id="f-fast" min="40" max="220" inputmode="numeric" placeholder="Any"></label>
-      <label class="check"><input type="checkbox" id="f-must">Must play only</label>
-      <label class="check"><input type="checkbox" id="f-paid">Allowed for paid events. Your own files are included, so check their rights yourself.</label>
-      <button type="button" id="f-clear">Clear filters</button>
+  <div class="low">
+    <div id="first" class="empty" hidden></div>
+    <div id="shelf">
+      <div class="head"><div id="lists" class="chips" role="group" aria-label="Which songs to show"></div><button id="tune" class="text" aria-expanded="false" aria-controls="filters">Sort and filter</button></div>
+      <div id="filters" class="group" hidden>
+        <label>Sort by<select id="sort"><option value="added">Newest first</option><option value="title">Title</option><option value="artist">Artist</option><option value="bpm">Speed</option><option value="energy">Energy</option></select></label>
+        <label>Platform<select id="f-platform"></select></label>
+        <label>Genre<select id="f-genre"></select></label>
+        <label>Energy<select id="f-energy"><option value="">Any</option><option value="calm">Calm</option><option value="medium energy">Medium</option><option value="high energy">High</option></select></label>
+        <label>Slowest BPM<input type="number" id="f-slow" min="40" max="220" inputmode="numeric" placeholder="Any"></label>
+        <label>Fastest BPM<input type="number" id="f-fast" min="40" max="220" inputmode="numeric" placeholder="Any"></label>
+        <label class="check"><input type="checkbox" id="f-must">Must play only</label>
+        <label class="check wide"><input type="checkbox" id="f-paid">Allowed for paid events. Your own files are included, so check their rights yourself.</label>
+        <button type="button" id="f-clear">Clear filters</button>
+      </div>
+      <div id="listtools"></div>
+      <p id="count" class="quiet"></p>
+      <ol id="library" class="rows"></ol>
+      <button id="showmore" hidden></button>
     </div>
-  </details>
-  <ol id="library" class="rows"></ol>
-  <button id="showmore" hidden></button>
+    <div id="new" hidden>
+      <h2>New songs you can add</h2>
+      <p id="platforms" class="quiet">Free songs that allow remixing, with credit to the artist.</p>
+      <p id="looking" role="status"></p>
+      <ol id="found" class="rows"></ol>
+      <button id="morefound" hidden>Show more new songs</button>
+    </div>
+    <details id="saved"><summary>About your saved music</summary><p class="quiet">Your own files stay in this browser and are never uploaded. MP3, M4A, FLAC, WAV and Ogg work in most browsers.</p><div id="space" class="quiet"></div></details>
+  </div>
+  <div id="nowbar" hidden></div>
 </section>
 
 <section id="booth" hidden>

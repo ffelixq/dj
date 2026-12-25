@@ -2,7 +2,7 @@
 import { at } from './analyse.js';
 import { cuts, hasGenre, isExplicit, leave, rank } from './choose.js';
 import { half, make, RATE, SOUNDS } from './lessons.js';
-import { Mixer } from './mixer.js';
+import { Line, Mixer } from './mixer.js';
 import { music, my, set } from './state.js';
 
 export const progress = { done: {}, delay: 0, simple: false };
@@ -67,7 +67,7 @@ export function heard(ctx, stamp = performance.now()) {
 
 // Plays the end of a, the join, and the start of b with the real mixer. Returns when it lands and ends.
 export async function join(n, a, b, { exit, bar, style, bars, before = 3, after = 5, volume = 1 }) {
-  const { ctx } = n, mix = new Mixer(ctx), from = Math.max(0, at(a.track, exit - bars - before)), plan = mix.plan({ item: a, line: { clock: s => s - from } }, b, { exit, bar, style, bars, max: .12 }), p = await mix.prepare(plan); if (n.over) return null;
+  const { ctx } = n, mix = new Mixer(ctx), from = Math.max(0, at(a.track, exit - bars - before)), plan = mix.plan({ item: a, line: new Line(0, from) }, b, { exit, bar, style, bars, max: .12 }), p = await mix.prepare(plan); if (n.over) return null;
   const t0 = ctx.currentTime + .15 + Math.max(0, -p.start), q = { ...p, land: p.land + t0, begin: p.begin + t0, start: p.start + t0 }, voice = mix.voice('a', a, t0, from), next = mix.go(voice, q), beat = q.beat / 4, end = q.land + after * 4 * beat; // the mixer's plan counts in bars
  
   mix.master.gain.setValueAtTime(volume, end - .5); mix.master.gain.linearRampToValueAtTime(0, end); return { mix, voice, next, ...q, beat, t0, from, end };
