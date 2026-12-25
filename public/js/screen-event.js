@@ -25,7 +25,7 @@ $('pick').onclick = () => view(music.songs.length ? 'booth' : 'music');
 
 // Finds songs for the event, starts as soon as two are ready, and keeps adding while it plays
 $('build').onclick = async () => {
-  const b = $('build'); b.disabled = true; set.auto = true;
+  const b = $('build'); b.disabled = true; set.auto = true; my.event.playlist = null; // a built set uses the whole library
   try {
     await set.open(); view('booth');
     const wanted = my.event.genres.length ? my.event.genres : ['House', 'Pop', 'Funk'], tags = { 'Drum and bass': 'drumnbass', 'Hip hop': 'hiphop', 'R&B': 'rnb', EDM: 'electronic' };

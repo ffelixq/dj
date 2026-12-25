@@ -30,7 +30,23 @@ export function readLicence(url) {
   return { code, mix: known && !parts.includes('nd'), commercial: known && !parts.includes('nc'), credit: !open, shareAlike: parts.includes('sa') };
 }
 
+// The short name of a licence, for credits
+export const licenceName = l => ({ zero: 'CC0', mark: 'Public domain', unknown: 'Licence unknown', 'own-file': 'Your file' })[l.code] ?? `CC ${l.code.toUpperCase()}`;
+
+// The platform a song's page is on. Openverse finds songs that live on other platforms, so the page decides.
+const PLATFORMS = { 'jamendo.com': 'Jamendo', 'commons.wikimedia.org': 'Wikimedia Commons', 'ccmixter.org': 'ccMixter', 'freesound.org': 'Freesound' };
+export function platform(song) {
+  if (song.source === 'own') return 'Your files';
+  let host = ''; try { host = new URL(song.page).hostname; } catch { /* no page */ }
+  return Object.entries(PLATFORMS).find(([d]) => host === d || host.endsWith('.' + d))?.[1] ?? { jamendo: 'Jamendo', wikimedia: 'Wikimedia Commons', ccmixter: 'ccMixter', openverse: 'Openverse' }[song.source] ?? (host || 'Unknown');
+}
+// The same, inside a sentence
+export const place = song => (song.source === 'own' ? 'your files' : platform(song));
+
 export const ownFile = { code: 'own-file', mix: true, commercial: null, credit: false, shareAlike: false };
+
+// Two copies can only be the same song when this matches (or their ISRC does), so it makes a fast index
+export const signature = t => { const { base, version } = splitTitle(t.title), artist = plain(t.artist); return base && artist ? `${base}|${version}|${artist}` : ''; };
 
 // 'same', 'maybe' (ask the DJ) or 'different'.
 export function compare(a, b) {
@@ -65,10 +81,10 @@ export function group(tracks) {
 }
 
 // Search every source at once. One slow or broken source does not stop the others.
-export async function searchAll(sources, query, { limit = 20, timeout = 6000, commercial = false, tag = false } = {}) {
+export async function searchAll(sources, query, { limit = 20, timeout = 7000, commercial = false, tag = false } = {}) {
   const settled = await Promise.allSettled(sources.map(s => s.search(query, { limit, tag, signal: AbortSignal.timeout(timeout) })));
   const problems = [], lists = [];
-  settled.forEach((r, i) => r.status === 'fulfilled' ? lists.push(r.value) : problems.push({ source: sources[i].id, message: String(r.reason?.message ?? r.reason) }));
+  settled.forEach((r, i) => r.status === 'fulfilled' ? lists.push(r.value) : problems.push({ source: sources[i].id, name: sources[i].name ?? sources[i].id, message: String(r.reason?.message ?? r.reason) }));
   // Take turns so the first source does not fill the top of the list.
   const mixed = [];
   for (let i = 0; i < Math.max(0, ...lists.map(l => l.length)); i++) for (const l of lists) if (l[i]) mixed.push(l[i]);

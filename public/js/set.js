@@ -20,7 +20,7 @@ export class DJSet extends EventTarget {
   async open() { if (!this.ctx) { this.ctx = this.context(); this.mix = new Mixer(this.ctx); for (const k of ['a', 'b']) for (const [knob, v] of Object.entries(this.knobs?.[k] ?? {})) this.mix.set(k, knob, v); } await this.ctx.resume(); }
   async load(song) {
     const have = this.cache.get(song.id); if (have) { this.cache.delete(song.id); this.cache.set(song.id, have); return have; }
-    const job = (async () => ({ song, track: song.track, buffer: await this.ctx.decodeAudioData(await this.sound(song)) }))();
+    const job = (async () => { const buffer = await this.ctx.decodeAudioData(await this.sound(song)); return { song, track: song.track, buffer }; })(); // sound() may switch to another copy, with its own track
     this.cache.set(song.id, job); job.catch(() => this.cache.delete(song.id));
     for (const k of this.cache.keys()) if (this.cache.size > 3 && k !== this.now?.item.song.id && k !== this.next?.song.id && k !== song.id) this.cache.delete(k);
     return job;

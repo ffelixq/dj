@@ -9,7 +9,9 @@ export const my = {
   prefs: { style: 'auto', bars: '', play: 'medium', tempo: '8', learned: {}, sink: '' },
 };
 export const music = new Collection();
-export const set = new DJSet({ songs: () => music.songs, sound: s => music.sound(s), event: () => my.event, prefs: () => my.prefs });
+export const set = new DJSet({ songs: () => music.forEvent(my.event), sound: s => music.sound(s), event: () => my.event, prefs: () => my.prefs });
+music.paid = () => my.event.paid; music.inUse = s => [set.now?.item.song.id, set.next?.song.id, set.coming?.next.song.id].includes(s.id);
+music.addEventListener('copy', e => set.cache.delete(e.detail)); // another copy of this song plays from now on
 export const keep = () => { store.put('settings', my.event, 'event'); store.put('settings', my.prefs, 'prefs'); if (set.now) set.suggest(); };
 export async function open() { await music.open(); for (const k of ['event', 'prefs']) Object.assign(my[k], await store.get('settings', k)); }
 

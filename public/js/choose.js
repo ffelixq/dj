@@ -82,6 +82,7 @@ export function rank(songs, now, event, prefs, year = new Date().getFullYear()) 
     if (genre) { score += 1.1; reasons.push(`${genre} suits this event`); }
     if (age && song.year) { const was = song.year - (year - age); if (was >= 10 && was <= 25 || (age < 25 && year - song.year <= 5)) { score += .5; reasons.push('from this crowd’s younger years'); } }
     if (song.liked) { score += .5; reasons.push('one of your favourites'); }
+    if (song.mustPlay) { score += 3; reasons.unshift('on your must-play list'); }
     if (now.played?.at(-1)?.artist === song.artist || now.song.artist === song.artist) score -= .6;
     out.push({ song, score, cuts: parts, match, rate: r, reasons, mix: style(match, best.notes, average(now.track, now.exit - 4, now.exit).r, best.r, prefs) });
   }

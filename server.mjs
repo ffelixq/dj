@@ -30,5 +30,5 @@ export function app(env) {
 if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).href) {
   const port = Number(process.env.PORT) || 4173, host = process.env.HOST || '127.0.0.1';
   if (host !== '127.0.0.1' && !process.env.APP_PASSCODE) { console.error('Set APP_PASSCODE before opening this app to other people.'); process.exit(1); }
-  app({ JAMENDO_CLIENT_ID: process.env.JAMENDO_CLIENT_ID, APP_PASSCODE: process.env.APP_PASSCODE, OPEN: !process.env.APP_PASSCODE }).listen(port, host, () => console.log(`DJ app: http://localhost:${port}`));
+  app({ JAMENDO_CLIENT_ID: process.env.JAMENDO_CLIENT_ID, MUSIC_SOURCES: process.env.MUSIC_SOURCES, APP_CONTACT: process.env.APP_CONTACT, APP_PASSCODE: process.env.APP_PASSCODE, OPEN: !process.env.APP_PASSCODE }).listen(port, host, () => console.log(`DJ app: http://localhost:${port}`));
 }

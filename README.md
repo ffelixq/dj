@@ -12,22 +12,43 @@ Open http://localhost:4173. Run the tests with `npm test`.
 
 - `JAMENDO_CLIENT_ID` turns on song search. It never reaches the browser.
 - `APP_PASSCODE` locks the app. The browser asks for it, with any username. The online version refuses to open without one.
+- `MUSIC_SOURCES` lists the music platforms to use, separated by commas: `jamendo`, `openverse`, `wikimedia`, `ccmixter`. Without it, only verified ones are used, which today is `jamendo`.
+- `APP_CONTACT` is a web address or email sent to the platforms so they can reach you. Wikimedia asks for one. Set it before switching on `wikimedia` or `openverse`.
 
 ## How it goes live
 
-Cloudflare rebuilds the app after every merge to `main`, using `wrangler.jsonc`. It runs the tests first. Both settings above are kept in Cloudflare as secrets, never in this repository.
+Cloudflare rebuilds the app after every merge to `main`, using `wrangler.jsonc`. It runs the tests first. The settings above are kept in Cloudflare, never in this repository.
 
 ## Where things are
 
 | File | Job |
 | --- | --- |
 | `worker.mjs` | The server: passcode, song search and song sound. `server.mjs` runs it on a computer |
-| `library/` | Connections to music platforms |
+| `library/` | `sources.mjs` connects to music platforms, `api.mjs` answers searches and sends sound |
 | `public/js/analyse.js` | Finds the beat, bars, parts, key and energy |
 | `public/js/choose.js` | Ranks the next songs, cuts and transitions |
 | `public/js/mixer.js`, `stretch.js` | The two decks, transitions and speed matching |
 | `public/js/set.js` | Runs a set from start to finish |
 | `public/js/collection.js`, `store.js` | The library saved in the browser |
+| `public/js/copies.js`, `playlists.js`, `tags.js` | Copies of the same song, playlists, and facts stored inside files |
 | `public/js/screen-*.js`, `state.js`, `ui.js` | The screens |
 
-Jamendo's free connection is for non-commercial use. Every song shows its artist, licence and Jamendo link.
+## Music platforms
+
+Every song shows its artist, licence and a link to its page. Songs whose licence forbids changes are never offered. The server only loads sound from the hosts listed for each platform in `library/sources.mjs`.
+
+| Platform | State | Notes |
+| --- | --- | --- |
+| Jamendo | On, works | The free connection is for non-commercial use |
+| Openverse | Built, off, never tested against the real service | Without an account it allows 20 results a search and has request limits. Apps must say they are made with Openverse but not endorsed by it, and the app does. Most of its music is from Jamendo |
+| Wikimedia Commons | Built, off, never tested against the real service | All its files allow changes and commercial use. Automated clients must identify themselves, so set `APP_CONTACT` |
+| ccMixter | Built, off, probably cannot play yet | Its search is open, but its sound files are reported to refuse requests that do not come from its own pages. The app does not pretend to be ccMixter, so ask ccMixter for permission first |
+
+Left out on purpose:
+
+- **Internet Archive**: its terms give access for scholarship and research only, and its help pages say most items are for non-commercial use.
+- **Audius**: its Open Music License does not give the right to change songs, and its sound comes from many independent servers, so there is no fixed list of safe hosts.
+- **Free Music Archive**: we found no public API to use.
+- **Freesound**: it holds short sounds rather than full songs.
+
+To switch a platform on: start the app with it in `MUSIC_SOURCES`, search, add a song and play it. If that works, add it to `VERIFIED` in `library/sources.mjs` or keep it in the setting.
