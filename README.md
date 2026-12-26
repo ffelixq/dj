@@ -31,7 +31,7 @@ Cloudflare rebuilds the app after every merge to `main`, using `wrangler.jsonc`.
 | `worker.mjs` | The server: passcode, song search and song sound. `server.mjs` runs it on a computer |
 | `library/` | `sources.mjs` connects to music platforms, `api.mjs` answers searches and sends sound |
 | `accounts.mjs`, `passkey.mjs` | The synced library, and optional accounts with passkeys and sessions. Needs a Cloudflare D1 database bound as `DB`, set up with `migrations/`. `local-db.mjs` stands in for it on a computer |
-| `files.mjs` | The owner's own sound files online. Stops at 9.5 GB, inside Cloudflare's free 10 GB. `local-files.mjs` stands in for R2 on a computer |
+| `files.mjs` | The owner's own sound files online. All files together stop at 2 GB (`MOST` in the file), well inside Cloudflare's free 10 GB. `local-files.mjs` stands in for R2 on a computer |
 | `public/js/online.js`, `sync.js` | The personal app: the same library, settings and sound files on every device |
 | `public/js/account.js`, `screen-account.js` | The Account screen, only used with `ACCOUNTS=on` |
 | `public/js/analyse.js` | Finds the beat, bars, parts, key and energy |

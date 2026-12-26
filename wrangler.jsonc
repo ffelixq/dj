@@ -6,6 +6,8 @@
   "preview_urls": false,
   // APP_PASSCODE and JAMENDO_CLIENT_ID are secrets kept in Cloudflare, not here
   "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": true },
-  // Accounts. Its tables come from migrations/
-  "d1_databases": [{ "binding": "DB", "database_name": "dj-accounts", "database_id": "c14bb7bd-6262-41a2-8466-49502e4d654f", "migrations_dir": "migrations" }]
+  // The synced library. Its tables come from migrations/
+  "d1_databases": [{ "binding": "DB", "database_name": "dj-accounts", "database_id": "c14bb7bd-6262-41a2-8466-49502e4d654f", "migrations_dir": "migrations" }],
+  // The owner's own sound files, private to this app. Uploads stop at the limit in files.mjs
+  "r2_buckets": [{ "binding": "FILES", "bucket_name": "dj-app-music" }]
 }
