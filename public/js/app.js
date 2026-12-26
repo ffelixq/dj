@@ -12,6 +12,10 @@ import { startOnline } from './online.js';
 
 document.querySelectorAll('[data-view]').forEach(b => { b.onclick = () => view(b.dataset.view); });
 colours(document.querySelector('.top nav'), id => { my.prefs.colours = id; keep(); });
+// Spotify has a page of its own, because its songs may not sound together with the decks
+document.getElementById('spotify').onclick = () => { if (set.state !== 'playing' || confirm('This stops the set that is playing. Open Spotify?')) location.href = 'spotify.html'; };
+const sound = 'BroadcastChannel' in window ? new BroadcastChannel('dj-sound') : null; let was = '';
+if (sound) { sound.onmessage = ({ data }) => { if (data === 'spotify' && set.state === 'playing') { set.pause(); say('Paused, because Spotify is playing in another tab.'); } }; set.addEventListener('change', () => { if (set.state !== was && set.state === 'playing') sound.postMessage('decks'); was = set.state; }); }
 window.djApp = { set, music, my, crowd }; // for tests
 try { await open(); } catch { say('This browser is not saving data, so your library will be lost when you close the page. Try leaving private mode.'); }
 follow(my.prefs.colours);

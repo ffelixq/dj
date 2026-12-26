@@ -33,6 +33,7 @@ Cloudflare rebuilds the app after every merge to `main`, using `wrangler.jsonc`.
 | `accounts.mjs`, `passkey.mjs` | The synced library, and optional accounts with passkeys and sessions. Needs a Cloudflare D1 database bound as `DB`, set up with `migrations/`. `local-db.mjs` stands in for it on a computer |
 | `files.mjs` | The owner's own sound files online. All files together stop at 2 GB (`MOST` in the file), well inside Cloudflare's free 10 GB. `local-files.mjs` stands in for R2 on a computer |
 | `public/js/online.js`, `sync.js` | The personal app: the same library, settings and sound files on every device |
+| `public/spotify.html`, `js/spotify.js`, `js/spotify-page.js` | Plays Spotify through its official player, on a page of its own. Its songs are never mixed, cut or analysed, as Spotify's developer policy requires. The owner pastes a client ID in the app, and no secret is used |
 | `public/js/account.js`, `screen-account.js` | The Account screen, only used with `ACCOUNTS=on` |
 | `public/js/analyse.js` | Finds the beat, bars, parts, key and energy |
 | `public/js/choose.js` | Ranks the next songs, cuts and transitions |

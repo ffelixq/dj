@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Spotify, DJ app</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<script src="theme-start.js"></script>
+<link rel="manifest" href="app.webmanifest" crossorigin="use-credentials">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="css/spotify.css">
+<script type="module" src="js/spotify-page.js"></script>
+</head>
+<body>
+<header class="top"><a class="brand" href="/">DJ app</a><nav aria-label="Main"><a href="/">Back to mixing</a></nav><div class="opt"><button id="leave" class="text" hidden>Disconnect</button></div></header>
+<p id="note" role="status"></p>
+<main>
+<section id="setup" hidden>
+  <div class="up"><div class="title"><h1>Connect Spotify</h1></div>
+    <form id="join" class="intro"><p>Play full songs from Spotify, lined up for your event. You need Spotify Premium.</p>
+      <label id="idbox">Client ID<input type="text" id="clientid" autocomplete="off" spellcheck="false" maxlength="40"></label>
+      <button class="main" id="connect">Connect Spotify</button><button type="button" class="text" id="other" hidden>Use another client ID</button></form></div>
+  <div class="low" id="steps"><h2>Where to get the client ID</h2>
+    <ol>
+      <li>Open <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener">Spotify’s developer dashboard</a>, sign in with your own Spotify account, and choose Create app.</li>
+      <li>Give it any name and description. The name may not include the word Spotify.</li>
+      <li>Under Redirect URIs, add exactly this address:<br><code id="redirect"></code> <button type="button" class="text" id="copy">Copy</button></li>
+      <li>If it asks which APIs you will use, tick Web API and Web Playback SDK. Accept the terms and save.</li>
+      <li>Copy the Client ID it shows and paste it above. The client secret is not needed, so never share it.</li>
+    </ol></div>
+</section>
+<section id="player" hidden>
+  <div class="up now"><div id="art"></div><div class="info"><p class="quiet" id="where">Music from Spotify</p><h1 id="title"></h1><p id="artist"></p><div class="bar" id="bar" aria-hidden="true"><i></i></div><p class="quiet" id="time"></p>
+    <div class="acts"><button id="back">Previous</button><button id="toggle" class="main">Play</button><button id="next">Next</button><label class="on"><span>Play on</span><select id="device"></select></label></div></div></div>
+  <div class="low cols">
+    <div><div class="tabs" role="group" aria-label="Find songs" id="tabs"><button data-tab="search" aria-pressed="true">Search</button><button data-tab="lists" aria-pressed="false">My playlists</button><button data-tab="event" aria-pressed="false">For my event</button></div>
+      <form id="find" role="search"><input type="search" id="q" aria-label="Search Spotify" placeholder="Search Spotify for a song or artist" maxlength="100" enterkeyhint="search" autocomplete="off"></form>
+      <div id="found"></div></div>
+    <div><div class="head"><h2 id="count">Up next</h2><button id="clear" class="text">Clear the list</button></div><ol id="queue" class="songs"></ol></div>
+  </div>
+</section>
+</main>
+<footer class="foot"><a href="privacy.html">Privacy</a><a href="licences.html">Licences</a></footer>
+</body>
+</html>
