@@ -9,6 +9,10 @@ import { $, credit, facts, h, say, sentence, time } from './ui.js';
 import { DOWNLOAD } from './stems.js';
 import { travelled } from './stretch.js';
 import { Flow, still, strip } from './waves.js';
+import { ears } from './outputs.js';
+import './screen-outputs.js';
+import { tour, touring } from './tour.js';
+import { chosen, how } from './why.js';
 import { recorder } from './screen-record.js';
 
 const VERSIONS = [['full', 'Full song'], ['instrumental', 'Instrumental'], ['vocals', 'Vocals only']], MB = Math.round(DOWNLOAD / 1e6);
@@ -39,6 +43,10 @@ function draw() {
   const has = n?.line, begin = has ? n.begin : set.exitClock - 4 * now.item.track.bar, land = has ? n.land : set.exitClock, beat = n?.beat ?? now.item.track.bar / 4, hand = n?.style === 'hand';
   const end = !has ? land : hand ? Math.max(t, land + 32 * beat) : n.style === 'echo' ? land + 8 * n.echo[1] : land;
   flow.draw({ clock: t, begin, land, end, style: n?.style, echo: n?.echo, x: hand ? set.coming?.x ?? 0 : 0, a: { item: now.item, line: now.line, level: now.level * knobs[deck('now')].volume }, b: has && { item: n.item, line: n.line, level: n.level * knobs[deck('next')].volume } });
+  // Names the playhead and the shaded part, right below them
+  const w = $('stage').clientWidth, from = flow.head + (Math.max(begin, t) - t) * flow.pps, to = Math.max(from, flow.head + (end - t) * flow.pps), on = t >= begin, a = $('mark-now'), b = $('mark-mix'), quick = n?.style === 'cut' || n?.style === 'echo';
+  put(b, !n ? 'Good moment to switch' : on ? 'Switching now' : quick || !has ? 'The songs switch here' : 'Both songs play here'); const wide = b.offsetWidth / 2, x = Math.min(w - wide - 12, Math.max(wide + 12, (from + to) / 2)), y = Math.max(a.offsetWidth / 2 + 12, flow.head); $('signs').hidden = false;
+  b.style.left = `${x}px`; a.style.left = `${y}px`; a.hidden = on || x - y < wide + a.offsetWidth / 2 + 14;
 }
 
 // ---- What happens next, in one sentence
@@ -47,36 +55,38 @@ function words() {
   const n = set.next, now = set.now;
   if (set.state === 'loading') return ['Getting the first song ready', ''];
   if (!now) return finding() ? ['Finding songs for your event', 'The music starts by itself when two songs are ready.'] : music.songs.length ? ['Ready when you are', 'Press Play and the app opens with this song.'] : ['Your library is empty', 'Set up your event and the app builds a set for you, or add your own music.'];
-  if (set.coming) return set.coming.style === 'hand' ? ['Both songs are playing in time', 'Slide the crossfader to the right to finish the mix.'] : [`Mixing into ${set.coming.next.song.title}`, set.coming.style === 'echo' ? 'The old song echoes away.' : ''];
-  if (set.hearing != null) return [`Listening to cut ${set.hearing + 1}`, set.state === 'paused' ? 'Your set is paused and carries on afterwards.' : my.prefs.sink ? 'It plays in your headphones. The set keeps playing.' : ''];
+  if (set.coming) return set.coming.style === 'hand' ? ['Both songs are playing together', 'Slide the crossfader to the right to finish the mix.'] : [`Switching to ${set.coming.next.song.title}`, how(set.coming.style, set.coming.land - (set.coming.begin ?? set.coming.land))];
+  if (set.hearing === 'next') return [`You are listening to ${n?.song.title ?? 'the next song'}`, set.state === 'paused' ? 'The music is paused for everyone and carries on when you stop.' : 'Only you hear it. The music keeps playing for everyone else.'];
+  if (set.hearing != null) return [`Listening to cut ${set.hearing + 1}`, set.state === 'paused' ? 'Your set is paused and carries on afterwards.' : ears(my.prefs) ? 'It plays in your headphones. The set keeps playing.' : ''];
   if (set.state === 'paused') return ['Paused', 'Press Resume to carry on.'];
-  if (!n) { const left = time(set.exitClock - set.clock); return set.auto ? ['The app picks the next song soon', `This song plays for about ${left} more.`] : ['Choose the next song', `The best moment to leave this one is in ${left}.`]; }
+  if (!n) { const left = time(set.exitClock - set.clock); return set.auto ? [`This song plays for about ${left} more`, 'The app settles on the next song in its last minute.'] : ['Choose the next song', `The best moment to switch is in ${left}. If you choose nothing, the app chooses for you.`]; }
   if (!n.plan) return [`Getting ${n.song.title} ready`, ''];
   const left = time(Math.min(n.plan.begin, n.plan.land) - set.clock);
-  if (pressed === n) return [`Mixing into ${n.song.title} in ${left}`, ''];
-  return set.auto ? [`The app mixes by itself in ${left}`, 'Press Mix now to go sooner.'] : [`Best moment to mix is in ${left}`, 'It mixes by itself then. Press Mix now to go sooner.'];
+  return [`Switches to ${n.song.title} in ${left}`, how(n.plan.style, n.plan.land - n.plan.begin)];
 }
 const finding = () => $('build').disabled && !set.now && set.state === 'idle';
 function frame() {
-  const now = set.now; draw(); const [a, b] = words(); put($('told'), a); put($('hint'), b);
+  const now = set.now; draw(); const [a, b] = words(); put($('told'), a); put($('hint'), b); put($('because'), set.next && !set.coming && set.hearing == null && set.state === 'playing' ? chosen(set.next.reasons, set.next.byApp) : maybe() && set.state === 'playing' ? chosen(maybe().reasons, true).replace('The app chose it', `${maybe().song.title} fits`) : '');
+  const when = $('coming').querySelector('.when'); if (when) put(when, set.coming ? set.clock < (set.coming.begin ?? set.coming.land) ? `Next, in ${time((set.coming.begin ?? set.coming.land) - set.clock)}` : 'Coming in now' : set.next?.plan ? `Next, in ${time(Math.min(set.next.plan.begin, set.next.plan.land) - set.clock)}` : set.next ? 'Next' : maybe() ? 'Probably next' : 'Next');
   if (now) { const place = $('playing').querySelector('.place'); if (place) put(place, `${time(set.place)} of ${time(now.item.buffer.duration)}`); if (tab === 'cuts' && $('fine').open) strips(); }
   if (set.coming && set.coming.style !== 'hand') $('cross').value = clamp((set.clock - set.coming.begin) / Math.max(.1, set.coming.land - set.coming.begin), 0, 1);
 }
 
 // ---- Names
+const maybe = () => (set.auto && !set.next && !set.coming ? set.list.find(p => !p.song.broken) : null); // what the app would take if it had to choose now
 const tempo = s => { const [bpm, ...rest] = facts(s).split(','); return [bpm, h('span', { className: 'wide' }, `,${rest}`)]; }; // a phone only has room for the speed
 function names() {
   const now = set.now, first = !now && music.songs.length && !finding() && set.state !== 'loading' ? opener(music.forEvent(my.event), my.event) : null, s = now?.item.song ?? first, n = next();
-  fill($('playing'), `${s?.id} ${!!now} ${set.state === 'loading'} ${finding()} ${music.version}`, () => (s ? [h('h2', { title: s.title }, s.title), h('div', {}, now ? 'Playing: ' : 'First: ', credit(s)), h('div', {}, tempo(s), now && '. ', now && h('span', { className: 'place' }))] : [h('h2', {}, set.state === 'loading' || finding() ? 'Your set is starting' : 'Let’s play some music')]));
-  fill($('coming'), `${n?.song.id} ${!!now} ${set.auto} ${n?.cuts.plan?.rate}`, () => {
-    if (!now) return []; if (!n) return [h('h2', {}, 'Next song'), h('div', {}, set.auto ? 'The app chooses it soon' : 'Not chosen yet')];
-    const p = n.cuts.plan, d = p ? Math.abs(p.rate - 1) * 100 : 0; return [h('h2', { title: n.song.title }, n.song.title), h('div', {}, 'Next: ', credit(n.song)), h('div', {}, tempo(n.song), d >= .05 && h('span', { className: 'wide' }, `. Starts ${d.toFixed(1)}% ${p.rate > 1 ? 'faster' : 'slower'} to match`))];
+  fill($('playing'), `${s?.id} ${!!now} ${set.state === 'loading'} ${finding()} ${music.version}`, () => (s ? [h('p', { className: 'when' }, now ? 'Playing now' : 'First song'), h('h2', { title: s.title }, s.title), h('div', {}, s.artist && 'By ', credit(s)), h('div', {}, tempo(s), now && '. ', now && h('span', { className: 'place' }))] : [h('h2', {}, set.state === 'loading' || finding() ? 'Your set is starting' : 'Let’s play some music')]));
+  fill($('coming'), `${n?.song.id} ${!!now} ${set.auto} ${n?.cuts.plan?.rate} ${maybe()?.song.id}`, () => {
+    if (!now) return []; const label = h('p', { className: 'when' }), guess = maybe()?.song; if (!n && guess) return [label, h('h2', { title: guess.title, className: 'guess' }, guess.title), h('div', {}, guess.artist && 'By ', credit(guess)), h('div', {}, tempo(guess))]; if (!n) return [label, h('h2', { className: 'guess' }, 'Not chosen yet')];
+    const p = n.cuts.plan, d = p ? Math.abs(p.rate - 1) * 100 : 0; return [label, h('h2', { title: n.song.title }, n.song.title), h('div', {}, n.song.artist && 'By ', credit(n.song)), h('div', {}, tempo(n.song), d >= .05 && h('span', { className: 'wide' }, `. Starts ${d.toFixed(1)}% ${p.rate > 1 ? 'faster' : 'slower'} to match`))];
   });
   $('stage').ariaLabel = !now ? 'A picture of the song that opens the set' : n ? `${s.title} plays from the left and runs into ${n.song.title} on the right.` : `${s.title} plays from the left. The shaded part is the best moment to mix.`;
 }
 
 // ---- Tabs
-const TABS = { cuts: 'Cuts', songs: 'Songs', sound: 'Sound', more: 'More' };
+const TABS = { songs: 'Next song', cuts: 'Cuts', sound: 'Sound', more: 'More' };
 let tab = 'songs', mine = false; // mine: the DJ opened this tab, so the app does not move away from it for a song it chose itself
 $('tabs').append(...Object.entries(TABS).map(([k, name]) => h('button', { 'data-tab': k, onclick: () => { mine = true; open(k); } }, name)));
 function open(name) { tab = name; tabs(); if (name === 'cuts') { pictures(); if ($('fine').open) strips(); } }
@@ -90,11 +100,11 @@ function tabs() {
 function cutList() {
   const box = $('chosen'), n = set.coming?.next ?? set.next, busy = set.busy; $('fine').hidden = busy || !set.now;
   if (!n) return fill(box, 'none', () => h('div', { className: 'empty' }, h('h2', {}, 'Pick the next song first'), h('p', {}, 'Then you can hear the best places to start it and choose one.'), h('div', { className: 'acts' }, h('button', { onclick: () => open('songs') }, 'See the best next songs'))));
-  const made = fill(box, JSON.stringify([n.song.id, n.cut, n.cuts, !!n.item, set.hearing, busy, my.prefs.sink]), () => [h('ol', { className: 'rows cuts' }, n.cuts.map((c, i) => {
+  const made = fill(box, JSON.stringify([n.song.id, n.cut, n.cuts, !!n.item, set.hearing, busy, ears(my.prefs)]), () => [h('ol', { className: 'rows cuts' }, n.cuts.map((c, i) => {
     const on = i === n.cut, t = n.song.track; return h('li', { className: on ? 'on' : '' }, h('div', {}, h('div', { className: 't' }, c.label), h('div', { className: 'quiet' }, `${time(at(t, c.bar))} to ${time(at(t, c.end))}`)), h('canvas', { ariaHidden: 'true' }),
       h('div', { className: 'why-cut' }, i === 0 && !c.moved && h('strong', {}, 'Best fit. '), c.moved ? 'You moved this start point.' : sentence(c.why)),
-      h('div', { className: 'acts' }, h('button', { disabled: !n.item || busy, onclick: () => (set.hearing === i ? set.hush() : set.preview(i, { sink: my.prefs.sink })), ariaLabel: `${set.hearing === i ? 'Stop' : 'Listen to'} cut ${i + 1}, ${c.label}` }, set.hearing === i ? 'Stop' : 'Listen'), h('button', { disabled: busy, ariaPressed: String(on), onclick: () => { set.cut(i); n.byApp = false; }, ariaLabel: `${on ? 'Using' : 'Use'} cut ${i + 1}, ${c.label}` }, on ? 'Using' : 'Use')));
-  })), !busy && h('p', { className: 'quiet foot-note' }, my.prefs.sink ? 'Listen plays in your headphones. ' : 'Listen pauses the set, plays the mix, then carries on. ', h('button', { className: 'text', onclick: () => { set.clear(); mine = false; open('songs'); } }, 'Choose another song'))]);
+      h('div', { className: 'acts' }, h('button', { disabled: !n.item || busy, onclick: () => (set.hearing === i ? set.hush() : set.preview(i, { sink: ears(my.prefs) })), ariaLabel: `${set.hearing === i ? 'Stop' : 'Listen to'} cut ${i + 1}, ${c.label}` }, set.hearing === i ? 'Stop' : 'Listen'), h('button', { disabled: busy, ariaPressed: String(on), onclick: () => { set.cut(i); n.byApp = false; }, ariaLabel: `${on ? 'Using' : 'Use'} cut ${i + 1}, ${c.label}` }, on ? 'Using' : 'Use')));
+  })), !busy && h('p', { className: 'quiet foot-note' }, ears(my.prefs) ? 'Listen plays the switch in your headphones. ' : 'Listen pauses the music, plays the switch, then carries on. ', h('button', { className: 'text', onclick: () => { set.clear(); mine = false; open('songs'); } }, 'Choose another song'))]);
   if (made) pictures();
 }
 function pictures() { const n = set.coming?.next ?? set.next; if (!n || $('pane-cuts').hidden) return; const t = n.song.track; $('chosen').querySelectorAll('canvas').forEach((c, i) => { const q = n.cuts[i]; if (q) strip(c, t, n.item?.buffer.duration ?? n.song.seconds, { lit: [at(t, q.bar), at(t, q.end)], step: 4 }); }); }
@@ -159,31 +169,23 @@ function sound() {
     h('p', {}, apart ? 'A hard cut, because the speeds are too far apart to blend.' : n.mix.why || 'You chose this transition.', h('span', { id: 'blendstate' }), ' ', n.plan ? n.plan.match ? Math.abs(n.plan.rate - 1) < .0005 ? 'Both songs are at the same speed.' : `${n.song.title} starts ${Math.abs((n.plan.rate - 1) * 100).toFixed(1)}% ${n.plan.rate > 1 ? 'faster' : 'slower'} to match, then eases back to its own speed.` : 'It plays at its own speed.' : 'Getting it ready.')] : h('p', {}, busy ? 'The mix is on now. You can choose the next transition when it has finished.' : 'Pick the next song to choose its transition.'),
     h('label', { className: 'check' }, h('input', { type: 'checkbox', id: 'voices', checked: !!my.prefs.voices, onchange: e => { my.prefs.voices = e.target.checked; if (e.target.checked) set.stems.open().catch(() => {}); keep(); if (set.next && !set.busy) set.restyle(); } }), h('span', {}, 'Take the singing out of the old song when the app mixes. ', h('span', { className: 'quiet' }, `Loads a ${MB} MB tool once. The work happens on this device.`)))].flat());
   $('cross').disabled = !hand; if (!set.coming) $('cross').value = 0; put($('crosslabel'), hand ? 'Crossfader. Slide right to finish the mix' : n?.mix.style === 'hand' ? 'Crossfader. It is yours when the mix starts' : 'Crossfader. To use it, choose Mix by hand above');
-  if ('setSinkId' in AudioContext.prototype) fill($('phones'), String(my.prefs.sink), () => [h('h3', {}, 'Headphones'), h('p', { className: 'quiet' }, my.prefs.sink ? 'Cuts play in your headphones, so the room does not hear them.' : 'With a second output, you can listen to a cut while the set keeps playing.'), h('div', { className: 'acts' }, h('button', { onclick: headphones }, my.prefs.sink ? 'Change headphones' : 'Listen in headphones'))]);
   versions();
-}
-async function headphones() {
-  try {
-    const m = navigator.mediaDevices; if (m.selectAudioOutput) my.prefs.sink = (await m.selectAudioOutput()).deviceId;
-    else { let all = (await m.enumerateDevices()).filter(d => d.kind === 'audiooutput'); if (!all.some(d => d.label)) { (await m.getUserMedia({ audio: true })).getTracks().forEach(t => t.stop()); all = (await m.enumerateDevices()).filter(d => d.kind === 'audiooutput'); }
-      const pick = h('select', { ariaLabel: 'Headphones', onchange: () => { my.prefs.sink = pick.value; keep(); booth(); } }, h('option', { value: '' }, 'Same speakers as the set'), all.filter(d => d.deviceId !== 'default').map(d => h('option', { value: d.deviceId, selected: d.deviceId === my.prefs.sink }, d.label || 'Other output'))); $('phones').querySelector('.acts').replaceChildren(h('span', {}, 'Play cuts through'), pick); pick.focus(); return; }
-    keep(); booth();
-  } catch { say('The browser did not allow a second output. Cuts will play through the same speakers.'); }
 }
 
 // ---- The header: the board and Auto
 const auto = h('input', { type: 'checkbox', id: 'auto', role: 'switch', onchange: e => { set.auto = e.target.checked; mine = false; booth(); } });
-const boardButton = h('button', { id: 'openboard', onclick: () => view('board') }, 'Board'), option = [boardButton, h('label', { className: 'switch' }, h('span', {}, 'Auto'), auto)];
+const boardButton = h('button', { id: 'openboard', onclick: () => view('board') }, 'Board'), helpButton = h('button', { id: 'explain', className: 'text', onclick: () => tour() }, 'Help'), option = [helpButton, boardButton, h('label', { className: 'switch' }, h('span', {}, 'Auto'), auto)];
 
 // ---- The whole screen
 let drawing = false, shown = '', seen = null, sizes = 0;
 function booth() {
   if ($('booth').hidden) return; const on = !!set.now, n = set.next, hand = set.coming?.style === 'hand', empty = !on && !music.songs.length;
-  if (!$('opt').contains(auto)) $('opt').replaceChildren(...option); boardButton.hidden = !screens.board; auto.checked = set.auto; $('goal').value = set.goal; $('booth').classList.toggle('idle', !on);
+  if (!$('opt').contains(auto)) $('opt').replaceChildren(...option); boardButton.hidden = !screens.board; helpButton.hidden = !on; $('signs').hidden = !on; $('hearing').hidden = empty;
+  if (on && !my.prefs.toured && !touring()) { my.prefs.toured = true; keep(); requestAnimationFrame(() => set.now && !$('booth').hidden && tour()); } auto.checked = set.auto; $('goal').value = set.goal; $('booth').classList.toggle('idle', !on);
   if (n !== seen) { seen = n; pressed = null; if (n && (!n.byApp || !mine)) tab = 'cuts'; else if (!n && !set.busy && tab === 'cuts') tab = 'songs'; }
   if (hand && booth.hand !== set.coming) { booth.hand = set.coming; tab = 'sound'; requestAnimationFrame(() => { $('cross').scrollIntoView({ block: 'center' }); $('cross').focus({ preventScroll: true }); }); }
   if (set.note !== shown) { shown = set.note; say(shown); }
-  put($('heard'), set.coming ? `Mixing into ${set.coming.next.song.title}` : '');
+  put($('heard'), set.coming ? `Switching to ${set.coming.next.song.title}` : '');
   $('mixnow').hidden = !on; $('mixnow').disabled = set.busy || pressed && pressed === n || !n && !set.list.some(p => !p.song.broken) || n && !n.item || set.state === 'paused' && set.hearing == null; put($('mixnow'), set.busy ? 'Mixing' : pressed && pressed === n ? 'Mixing soon' : 'Mix now');
   const pause = $('pause'), waiting = set.state === 'loading' || finding(); pause.hidden = !on && (empty || waiting); pause.classList.toggle('main', !on); put(pause, !on ? 'Play' : set.state === 'paused' ? 'Resume' : 'Pause');
   $('other').hidden = on || waiting; put($('other'), empty ? 'Add music' : 'Choose the first song'); $('end').hidden = !on;
@@ -191,7 +193,7 @@ function booth() {
   names(); tabs(); cutList(); ideas(); sound(); past(); if (!on) opening();
   if (!drawing) { drawing = true; const loop = () => { if ($('booth').hidden) { drawing = false; return; } if (set.now) frame(); else if ($('stage').clientWidth !== sizes) opening(); requestAnimationFrame(loop); }; loop(); }
 }
-function opening() { const [a, b] = words(); put($('told'), a); put($('hint'), b); sizes = $('stage').clientWidth; flow.key = null; const s = music.songs.length && !finding() ? opener(music.forEvent(my.event), my.event) : null; still($('stage'), s?.track); $('stage').classList.toggle('faint', !s); }
+function opening() { const [a, b] = words(); put($('told'), a); put($('hint'), b); put($('because'), ''); sizes = $('stage').clientWidth; flow.key = null; const s = music.songs.length && !finding() ? opener(music.forEvent(my.event), my.event) : null; still($('stage'), s?.track); $('stage').classList.toggle('faint', !s); }
 let log = [];
 function past() { const list = $('history').querySelector('ol'); $('history').hidden = !log.length; fill(list, String(log.map(s => s.id)), () => log.map(s => h('li', {}, s.title, ' by ', credit(s)))); }
 

@@ -19,7 +19,7 @@ export async function unpack(text) {
 }
 const copies = s => s.copies ?? [{ id: s.key ?? s.id, source: s.source }], hasOwn = s => copies(s).some(c => c.source === 'own'), onlyOwn = s => copies(s).every(c => c.source === 'own');
 
-const ONE_DEVICE = { event: [], prefs: ['sink'], learn: ['delay'] }; // the headphone choice and the sound delay stay on their device
+const ONE_DEVICE = { event: [], prefs: ['sink', 'sinkName', 'room', 'roomName', 'split'], learn: ['delay'] }; // the chosen outputs and the sound delay stay on their device
 const MOST = { records: 25, size: 400e3, record: 120e3 };
 
 export class Sync extends EventTarget {

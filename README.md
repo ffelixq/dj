@@ -37,6 +37,8 @@ Cloudflare rebuilds the app after every merge to `main`, using `wrangler.jsonc`.
 | `public/js/analyse.js` | Finds the beat, bars, parts, key and energy |
 | `public/js/choose.js` | Ranks the next songs, cuts and transitions |
 | `public/js/mixer.js`, `stretch.js` | The two decks, transitions and speed matching |
+| `public/js/outputs.js`, `screen-outputs.js` | Two outputs: speakers for everyone and headphones for the DJ, as two devices or through a DJ split cable |
+| `public/js/why.js`, `tour.js` | Plain sentences about the next song, and the first-time walkthrough |
 | `public/js/set.js` | Runs a set from start to finish |
 | `public/js/stems.js`, `stem-work.js`, `stem-math.js` | Splits singing from the rest of a song, on the device |
 | `public/voices/` | The model and engine for that, 52 MB, loaded only on request. Sources and licences are in `NOTICE.txt` |

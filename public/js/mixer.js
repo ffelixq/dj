@@ -26,7 +26,7 @@ export const evened = track => clamp(.16 / track.loud, .2, 2) * .8; // brings ev
 
 export class Mixer {
   constructor(ctx, out = ctx.destination) {
-    this.ctx = ctx; this.master = ctx.createGain(); this.echoes = new Set();
+    this.ctx = ctx; this.out = out; this.master = ctx.createGain(); this.echoes = new Set();
     const limit = ctx.createDynamicsCompressor(), end = this.end = ctx.createGain(); end.gain.value = .89; // sharp hits can pass the limiter by about 1 decibel
     Object.entries({ threshold: -3, knee: 0, ratio: 20, attack: .002, release: .12 }).forEach(([k, v]) => { limit[k].value = v; });
     this.master.connect(limit).connect(end).connect(out);

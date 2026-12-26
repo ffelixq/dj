@@ -1,4 +1,5 @@
 // The DJ board: two decks and a mixer, played with the computer's keyboard, a mouse or several fingers.
+import { ears } from './outputs.js';
 import { Board } from './board-engine.js';
 import { my, screens, set, view, music } from './state.js';
 import { tint } from './theme.js';
@@ -49,7 +50,7 @@ function deck(i) {
   const wheel = u.wheel = h('div', { className: 'jog', role: 'img' }, svg('svg', { viewBox: '0 0 400 400', 'aria-hidden': 'true' }, svg('circle', { cx: 200, cy: 200, r: 196, class: 'plate' }), svg('circle', { cx: 200, cy: 200, r: 112, class: 'middle' }), u.ring, u.arc, u.hand, u.time, u.of)); spin(wheel, i);
   u.play = pad({ className: 'play' }, () => board.play(i), u.word = h('span', {}, 'Play'), label(k.play));
   const tool = (name, act, code) => pad({ ariaPressed: 'false' }, act, h('span', {}, name), label(code));
-  u.sync = tool('Sync', () => board.sync(i), k.sync); u.loop = tool('Loop', () => board.loop(i), k.loop); u.phones = tool('Headphones', () => board.phones(i, my.prefs.sink), k.phones);
+  u.sync = tool('Sync', () => board.sync(i), k.sync); u.loop = tool('Loop', () => board.loop(i), k.loop); u.phones = tool('Headphones', () => board.phones(i, ears(my.prefs)), k.phones);
   const nudge = (name, by, code) => { const stop = () => board.nudge(i, 0); const b = pad({ className: 'small' }, e => { board.nudge(i, by); if (e.pointerId !== undefined && e.type === 'pointerdown') b.setPointerCapture(e.pointerId); else setTimeout(stop, 120); }, h('span', {}, name), label(code)); for (const t of ['pointerup', 'pointercancel']) b.addEventListener(t, stop); return b; };
   u.length = h('select', { ariaLabel: `Loop length, ${side}`, onchange: e => { board.length(i, +e.target.value); e.target.blur(); } }, [[1, '1 beat'], [2, '2 beats'], [4, '4 beats'], [8, '2 bars'], [16, '4 bars'], [32, '8 bars']].map(([value, t]) => h('option', { value }, t)));
   u.speed = slider({ kind: 'fader', name: `Speed, ${side}`, min: -8, max: 8, step: .1, reset: 0, get: () => (board.decks[i].rate - 1) * 100, put: v => board.speed(i, v), words: percent }); u.rate = h('span', {});
@@ -140,7 +141,7 @@ const ACTS = { Space: { act: () => board.mixNow() }, Slash: { act: () => flip() 
 K.forEach((k, i) => {
   k.cuts.forEach((c, n) => { ACTS[c] = { act: () => board.cut(i, n) }; }); k.pads.forEach((c, n) => { ACTS[c] = { act: () => press(i, n) }; }); k.eq.forEach((c, n) => { ACTS[c] = { act: () => kill(i, n) }; });
   ACTS[k.back] = { hold: true, act: () => board.nudge(i, -1), up: () => board.nudge(i, 0) }; ACTS[k.on] = { hold: true, act: () => board.nudge(i, 1), up: () => board.nudge(i, 0) };
-  ACTS[k.play] = { act: () => board.play(i) }; ACTS[k.sync] = { act: () => board.sync(i) }; ACTS[k.loop] = { act: () => board.loop(i) }; ACTS[k.phones] = { act: () => board.phones(i, my.prefs.sink) };
+  ACTS[k.play] = { act: () => board.play(i) }; ACTS[k.sync] = { act: () => board.sync(i) }; ACTS[k.loop] = { act: () => board.loop(i) }; ACTS[k.phones] = { act: () => board.phones(i, ears(my.prefs)) };
 });
 const typing = e => e.target?.closest?.('input, textarea, select, [contenteditable], dialog') || document.querySelector('dialog[open]'), down = new Set();
 function keydown(e) {

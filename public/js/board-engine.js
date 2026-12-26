@@ -1,4 +1,5 @@
 // Plays the DJ board: takes the running set over, carries out what the hands do, and gives the set back.
+import { toEars } from './outputs.js';
 import { at, clamp } from './analyse.js';
 import { matched, PIECE, wrap } from './board-deck.js';
 import { cuts, leave, opener, rank } from './choose.js';
@@ -211,10 +212,9 @@ export class Board extends EventTarget {
   async phones(i, sink) {
     const d = this.decks[i], { ctx, set } = this; if (d.phones) d.phones = false;
     else {
-      if (!('setSinkId' in AudioContext.prototype)) { this.say('This browser cannot send sound to a second output. Chrome on a computer can.'); return; }
-      if (!sink) { this.say('Go to Simple view and choose your headphones first.'); return; }
-      try { if (!this.cue) { const to = ctx.createMediaStreamDestination(), out = new AudioContext({ latencyHint: 'interactive' }); this.cue = { to, out, sink: '', gains: KEYS.map(k => { const g = ctx.createGain(); g.gain.value = 0; set.mix.decks[k].high.connect(g).connect(to); return g; }) }; out.createMediaStreamSource(to.stream).connect(out.destination); }
-        if (this.cue.sink !== sink) { await this.cue.out.setSinkId(sink); this.cue.sink = sink; } await this.cue.out.resume(); d.phones = true; } catch { this.leaveCue(); this.say('Your headphones could not be used. Plug them in, or choose them again in Simple view.'); this.tell(); return; }
+      if (!sink) { this.say('Set up your headphones in Simple view first.'); return; }
+      try { if (!this.cue) { const to = ctx.createMediaStreamDestination(), out = new AudioContext({ latencyHint: 'interactive' }); this.cue = { to, out, sink: null, gains: KEYS.map(k => { const g = ctx.createGain(); g.gain.value = 0; set.mix.decks[k].high.connect(g).connect(to); return g; }) }; this.cue.from = out.createMediaStreamSource(to.stream); }
+        if (this.cue.sink !== sink) { const { from, out } = this.cue; from.disconnect(); from.connect(await toEars(out, sink)); this.cue.sink = sink; } await this.cue.out.resume(); d.phones = true; } catch { this.leaveCue(); this.say('Your headphones could not be used. Plug them in, or choose them again in Simple view.'); this.tell(); return; }
     }
     this.cue?.gains[i].gain.setTargetAtTime(d.phones ? 1 : 0, ctx.currentTime, .01); this.tell();
   }

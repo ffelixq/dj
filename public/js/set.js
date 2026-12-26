@@ -1,7 +1,8 @@
 // Runs a set: what is playing, what comes next, and when to mix. The screen only shows this and calls its actions.
 import { at } from './analyse.js';
 import { cuts, leave, opener, rank, style } from './choose.js';
-import { Line, Mixer } from './mixer.js';
+import { evened, Line, Mixer } from './mixer.js';
+import { canPick, side, toEars } from './outputs.js';
 import { Stems } from './stems.js';
 
 const LOCK = 3; // seconds before a transition when it can no longer change
@@ -12,7 +13,7 @@ export class DJSet extends EventTarget {
     super(); Object.assign(this, { songs, sound, event, prefs, context, stems, state: 'idle', auto: false, goal: 'plan', played: [], now: null, next: null, list: [], cache: new Map(), faults: new Map(), rest: 0, turn: 0, note: '' });
     stems.addEventListener('piece', () => this.dub()); stems.addEventListener('change', () => { if (stems.state === 'failed') { this.unsplit(); this.tell(); } else this.tell('voices'); });
   }
-  tell(kind = 'change') { this.dispatchEvent(new Event(kind)); }
+  tell(kind = 'change') { if (this.cued && (this.coming || this.cued !== this.next)) return this.hush(); this.dispatchEvent(new Event(kind)); }
   say(text) { this.note = text; this.tell(); }
   get clock() { return this.ctx?.currentTime ?? 0; }
   get place() { return this.now ? this.now.line.song(this.clock) : 0; }
@@ -22,7 +23,13 @@ export class DJSet extends EventTarget {
   get taste() { const p = this.prefs(), no = this.stems.state === 'failed' || this.stems.pace > 1.5; return no ? { ...p, voices: false, style: p.style === 'instrumental' ? 'auto' : p.style } : p; }
   get busy() { return !!this.coming; } // a transition is on the clock
 
-  async open() { if (!this.ctx) { this.ctx = this.context(); this.mix = new Mixer(this.ctx); for (const k of ['a', 'b']) for (const [knob, v] of Object.entries(this.knobs?.[k] ?? {})) this.mix.set(k, knob, v); } await this.ctx.resume(); }
+  async open() { if (!this.ctx) { this.ctx = this.context(); this.mix = new Mixer(this.ctx); for (const k of ['a', 'b']) for (const [knob, v] of Object.entries(this.knobs?.[k] ?? {})) this.mix.set(k, knob, v); await this.route(); } await this.ctx.resume(); }
+  // Sends the set to the speakers the DJ chose, or to the left side of a split cable
+  async route() {
+    if (!this.mix) return; const { room = '', split = false } = this.prefs(), { end } = this.mix, out = split ? this.left ??= side(this.ctx, 0) : this.ctx.destination;
+    if (this.mix.out !== out) { end.disconnect(this.mix.out); end.connect(out); this.mix.out = out; }
+    if (canPick && this.ctx.sinkId !== undefined) try { const to = split ? '' : room; if (this.ctx.sinkId !== to) await this.ctx.setSinkId(to); } catch { await this.ctx.setSinkId('').catch(() => {}); this.say('Your speakers are not connected, so the music plays through this device’s usual output.'); }
+  }
   async load(song) {
     const have = this.cache.get(song.id); if (have) { this.cache.delete(song.id); this.cache.set(song.id, have); return have; }
     const job = (async () => { const buffer = await this.ctx.decodeAudioData(await this.sound(song)); return { song, track: song.track, buffer }; })(); // sound() may switch to another copy, with its own track
@@ -66,7 +73,7 @@ export class DJSet extends EventTarget {
   }
   online() { this.faults.clear(); this.rest = 0; for (const s of this.songs()) s.broken = false; if (this.now && !this.busy) this.suggest(); }
   clear() { if (!this.busy) { this.next = null; this.ask(); this.tell(); } }
-  cut(i) { if (this.next && !this.busy) { this.next.cut = i; this.restyle(); } }
+  cut(i) { if (this.next && !this.busy) { this.next.cut = i; this.restyle(); if (this.cued) this.cue(this.cuedTo); } }
   moveCut(bar) { const n = this.next; if (!n?.item || this.busy) return; const c = n.cuts[n.cut]; c.bar = Math.max(0, Math.min(bar, n.item.track.n - 8)); c.end = Math.max(c.end, c.bar + 4); c.moved = true; this.replan(); }
   restyle() { const n = this.next, c = n.cuts[n.cut], here = this.now.item.track.B[this.exit - 1]?.r ?? 1; if (!n.set) n.mix = style(n.plan?.match ?? true, c.notes, here, c.r, this.taste); this.replan(); }
   transition(name, bars) { const n = this.next; if (!n || this.busy) return; n.set = true; n.mix = { style: name, bars: name === 'cut' || name === 'echo' ? 0 : Number(bars) || 4, why: WHY[name] ?? '' }; this.replan(); }
@@ -159,6 +166,14 @@ export class DJSet extends EventTarget {
   // The tool could not be used: go back to full songs and ordinary transitions
   unsplit() { for (const v of [this.now, this.coming?.voice, this.next]) if (v) v.want = 'full'; const n = this.next; if (n && !this.coming && n.mix.style === 'instrumental') { n.mix = { style: 'bass', bars: n.mix.bars, why: 'A bass swap, because the vocals could not be separated.' }; if (n.item) this.replan(); } if (this.mix) this.settle(); }
 
+  // Plays the next song on its own, from its chosen cut. With headphones the set carries on for everyone else. Without them it waits.
+  async cue(to = '') {
+    this.hush?.(); const n = this.next; if (!n?.item || this.busy) return; const ctx = this.context(), was = this.state === 'playing' && !to; let over = false;
+    const done = () => { if (over) return; over = true; ctx.close(); this.hush = this.hearing = this.cued = null; if (was && this.state === 'paused') { this.state = 'playing'; this.ctx.resume(); } this.tell(); };
+    this.hush = done; this.hearing = 'next'; this.cued = n; this.cuedTo = to; if (was) { this.state = 'paused'; await this.ctx.suspend(); } this.tell();
+    try { const out = await toEars(ctx, to); await ctx.resume(); if (over) return; const s = ctx.createBufferSource(), g = ctx.createGain(); g.gain.value = evened(n.item.track); s.buffer = n.item.buffer; s.connect(g).connect(out); s.onended = done; s.start(0, at(n.item.track, n.cuts[n.cut].bar)); } catch (e) { done(); this.say(e.message); }
+  }
+
   // Plays one transition on its own: four bars before, the mix, then eight bars after
   async preview(i, { sink = '' } = {}) {
     this.hush?.(); const n = this.next; if (!n?.item || this.busy) return;
@@ -173,8 +188,8 @@ export class DJSet extends EventTarget {
     this.hush = done; this.hearing = i;
     if (was) { this.state = 'paused'; await this.ctx.suspend(); } this.tell();
     try {
-      if (sink) await ctx.setSinkId(sink); await ctx.resume();
-      const mix = new Mixer(ctx), t = this.now.item.track, from = Math.max(0, at(t, this.exit - hear.bars - 4)), first = mix.plan({ item: this.now.item, line: new Line(0, from) }, n.item, { exit: this.exit, bar: c.bar, ...hear, max: (Number(this.prefs().tempo) || 8) / 100 });
+      const out = await toEars(ctx, sink); await ctx.resume();
+      const mix = new Mixer(ctx, out), t = this.now.item.track, from = Math.max(0, at(t, this.exit - hear.bars - 4)), first = mix.plan({ item: this.now.item, line: new Line(0, from) }, n.item, { exit: this.exit, bar: c.bar, ...hear, max: (Number(this.prefs().tempo) || 8) / 100 });
       const made = await mix.prepare(first); if (over) return;
       const t0 = ctx.currentTime + .15 + Math.max(0, -first.start), a = mix.voice('a', this.now.item, t0, from), p = { ...made, land: first.land + t0, begin: first.begin + t0, start: first.start + t0 };
       if (this.now.part !== 'full' && this.stems.covers(this.now.item, from, at(t, this.exit))) mix.part(a, this.now.part, 0, 0);

@@ -3,9 +3,20 @@
 .who { flex: 1 1 0; } .who.playing { color: var(--now); } .who.coming { color: var(--next); text-align: right; } .who:empty { display: none; }
 .who h2 { font-size: clamp(25px, 4vw, 40px); text-wrap: balance; line-height: 1.05; letter-spacing: -.02em; margin-bottom: 4px; padding-bottom: 2px; overflow: hidden; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .who a:hover { color: var(--text); } .who .place { font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* Names for the playhead and the shaded part of the picture */
+#signs { position: relative; height: 26px; font-size: 15px; font-weight: 700; } #signs span { position: absolute; top: 4px; transform: translateX(-50%); white-space: nowrap; } #mark-mix { color: var(--soft); }
+.when { color: var(--text); font-size: 19px; font-weight: 700; margin-bottom: 4px; font-variant-numeric: tabular-nums; } .coming .when { margin-left: auto; } .guess { opacity: .7; }
+/* Who hears what */
+#hearing { margin: 4px 0 20px; padding-bottom: 20px; border-bottom: 1px solid var(--line); } .out { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 2px; } .out h2 { margin-bottom: 4px; }
+.out p:not(.quiet) { font-size: 18px; font-weight: 700; overflow-wrap: anywhere; } #roomhas.on { color: var(--now); } #earshas.on { color: var(--next); } .out .acts { margin-top: 10px; }
+#outset { margin-top: 20px; padding: 20px; border-radius: 14px; background: var(--ground); display: grid; gap: 14px; justify-items: start; } .picks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 32px; width: 100%; } .pick { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: end; } .pick label { display: grid; gap: 6px; font-weight: 700; } .warn { font-weight: 700; color: var(--now); }
+.cutnote { margin-bottom: 4px; }
+/* The walkthrough */
+.ring { position: fixed; z-index: 8; pointer-events: none; border: 3px solid var(--text); border-radius: 14px; box-shadow: 0 0 0 200vmax color-mix(in srgb, var(--ground) 72%, transparent); }
+.tour { position: fixed; z-index: 9; width: min(400px, calc(100vw - 28px)); background: var(--text); color: var(--ground); border-radius: 16px; padding: 20px; } .tour h2 { font-size: 23px; line-height: 1.15; margin-bottom: 6px; outline: none; } .tour .acts { margin-top: 16px; gap: 12px; } .tour .quiet { color: inherit; margin-left: auto; font-weight: 700; } .tour .main { min-height: 48px; padding: 0 24px; } .tour .text { color: inherit; padding: 0 6px; min-height: 44px; } .tour :focus-visible { outline-color: var(--ground); }
 #stage { display: block; width: 100%; height: 250px; margin-top: 12px; }
 .idle #stage { height: clamp(240px, 42vh, 420px); } #stage.faint { opacity: .6; }
-#told { font-variant-numeric: tabular-nums; } #hint { display: block; font-size: 16px; font-weight: 500; min-height: 1.4em; }
+#told { font-variant-numeric: tabular-nums; } #hint, #because { display: block; font-size: 16px; font-weight: 500; max-width: 75ch; } #hint { min-height: 1.4em; margin-top: 2px; }
 #mixnow:disabled { background: var(--row); color: var(--text); opacity: 1; }
 #pause { min-width: 104px; min-height: 56px; } .idle .act > button { min-height: 56px; }
 #crowd { display: flex; gap: 12px; align-items: center; margin-left: 20px; } #ask { font-weight: 700; } .feel { min-height: 56px; touch-action: manipulation; }
@@ -26,7 +37,6 @@
 .cross { display: block; font-weight: 700; margin: 24px 0; max-width: 760px; } .cross input { min-height: 44px; display: block; }
 .side h3 { overflow-wrap: anywhere; margin-bottom: 10px; } .side.now h3 { color: var(--now); } .side.next h3 { color: var(--next); } .side .state { min-height: 1.4em; margin: 6px 0; }
 .knobs { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px 18px; } .knobs label { font-weight: 700; } .knobs input { min-height: 44px; display: block; } .side.now input { accent-color: var(--now); } .side.next input { accent-color: var(--next); }
-#phones { margin-top: 26px; } #phones p { margin: 4px 0 12px; } #phones select { width: auto; max-width: 100%; }
 
 #pane-more > * + * { margin-top: 14px; } #tape:not([hidden]), #review:not(:empty) { margin: 28px 0; } #tape .two { margin-top: 12px; } #tape .rows { margin: 0; } #tape .acts, #review .acts { margin-top: 16px; } #tape h3, #review h3 { margin: 16px 0 4px; } #tape .plain { margin: 0; padding-left: 20px; max-width: 70ch; }
 #tape .credits { white-space: pre-wrap; overflow-wrap: anywhere; background: var(--button); padding: 14px; border-radius: 10px; margin-bottom: 16px; max-width: 90ch; }
@@ -40,7 +50,7 @@
   .songs > li { grid-template-columns: minmax(0, 1fr) auto; } .songs > li > :not(button) { grid-column: 1; } .songs > li > button { grid-column: 2; grid-row: 1 / 4; }
 }
 @media (max-width: 760px) {
-  #openboard { display: none; }
+  #openboard { display: none; } #outputs { gap: 18px; } .out .acts button { flex: 1 1 auto; } .picks { grid-template-columns: minmax(0, 1fr); } #outset { padding: 16px; margin-inline: -6px; } .when { font-size: 16px; } #signs { font-size: 14px; }
   .names { gap: 16px; } .who h2 { font-size: 25px; } .who { font-size: 14px; }
   .who h2 { text-wrap: wrap; } #stage { height: 170px; }
   #booth .act .main { flex: 1 1 0; } .idle .act > button { flex: 1 1 100%; }

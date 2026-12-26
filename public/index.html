@@ -122,17 +122,25 @@
   <p class="sr" id="heard" role="status"></p>
   <div class="up">
     <div class="names"><div class="who playing" id="playing"></div><div class="who coming" id="coming"></div></div>
-    <canvas id="stage" role="img"></canvas>
+    <div id="picture"><canvas id="stage" role="img"></canvas><div id="signs" aria-hidden="true" hidden><span id="mark-now">Now</span><span id="mark-mix"></span></div></div>
     <div class="act">
-      <div class="say"><span id="told"></span><small class="quiet" id="hint"></small></div>
+      <div class="say" id="deal"><span id="told"></span><small id="hint"></small><small class="quiet" id="because"></small></div>
       <button id="mixnow" class="main">Mix now</button><button id="pause">Play</button><button id="other" hidden></button>
       <div id="crowd" role="group" aria-labelledby="ask"><span id="ask">How is the crowd?</span></div>
     </div>
     <div id="answer" hidden></div>
   </div>
   <div class="low">
+    <div id="hearing">
+      <div id="outputs" class="two" role="group" aria-label="Who hears what">
+        <div class="out" id="room"><h2>Speakers, for everyone</h2><p id="roomhas"></p><p class="quiet" id="roomis"></p></div>
+        <div class="out" id="mine"><h2>Headphones, only for you</h2><p id="earshas"></p><p class="quiet" id="earsare"></p><div class="acts"><button id="listen">Listen to the next song</button><button id="setout" aria-expanded="false" aria-controls="outset"></button></div></div>
+      </div>
+      <div id="outset" hidden></div>
+    </div>
     <div class="tabs" id="tabs" role="group" aria-label="Options"></div>
     <div id="pane-cuts">
+      <p class="quiet cutnote">A cut is the part of the next song that plays first. The app sorts them by how well they fit.</p>
       <div id="chosen"></div>
       <details id="fine"><summary>Move the mix point yourself</summary><p class="quiet">Drag the white line, or select it and press the left and right arrow keys. One press moves it by one bar.</p><div id="strips"></div></details>
     </div>
@@ -144,7 +152,6 @@
       <div id="how-to"></div>
       <label class="cross"><span id="crosslabel"></span><input type="range" id="cross" min="0" max="1" step="0.01" value="0" disabled></label>
       <div class="two" id="mixer"></div>
-      <div id="phones"></div>
     </div>
     <div id="pane-more">
       <div class="acts" id="tape-acts"><button id="end">End set</button></div>
