@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>YouTube test, DJ app</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<script src="theme-start.js"></script>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="css/youtube-test.css">
+<script type="module" src="js/youtube-test.js"></script>
+</head>
+<body>
+<header class="top"><strong class="brand">DJ app</strong><nav aria-label="Main"><a href="/">Back to the app</a></nav></header>
+<main><section>
+<div class="up">
+  <div class="title"><h1>Can two YouTube songs fade into each other?</h1></div>
+  <p class="lead">Three presses, about two minutes. Turn your sound on. If an ad plays, let it finish or skip it first.</p>
+  <div class="players"><div><h2>First song</h2><div class="frame"><div id="one"></div></div></div><div><h2>Second song</h2><div class="frame"><div id="two"></div></div></div></div>
+  <div class="act"><p class="say" id="told" role="status">Loading the two players</p><button class="main" id="go" disabled>1. Play the first song</button></div>
+</div>
+<div class="low">
+  <div id="heard" hidden><h2>What did you hear?</h2><div class="acts"><button data-heard="Both songs together, and a smooth fade">Both together, fading</button><button data-heard="Only one song at a time">Only one at a time</button><button data-heard="Both songs, but no fade">Both, but no fade</button></div></div>
+  <div id="done" hidden><h2>Result</h2><pre id="result"></pre><div class="acts"><button id="copy" class="main">Copy the result</button></div><p class="quiet">Paste it in our chat.</p></div>
+</div>
+</section></main>
+</body>
+</html>
