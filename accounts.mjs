@@ -1,9 +1,12 @@
-// Optional accounts: passkeys, sessions, and copying a library between devices. Sound files never come here.
+// Copies a library between devices. Two ways to run it:
+// - Personal (the default): one owner. The passcode in worker.mjs is the only lock, and nobody signs in.
+// - ACCOUNTS=on: many people, each with passkeys and sessions.
+// Sound files are kept apart, see files.mjs.
 // Needs a Cloudflare D1 database as env.DB (see migrations/). Without it, the app works and accounts stay off.
 import { ALGS, checkNew, checkUse, dec, enc, readClient, sha } from './passkey.mjs';
 
 const MIN = 60e3, DAY = 864e5, COOKIE = '__Host-dj';
-export const LIMITS = { challenge: 5 * MIN, session: 60 * DAY, confirm: 10 * MIN, sessions: 20, passkeys: 10, signupsADay: 100, tries: 40, records: 25, record: 120e3, body: 1.5e6, items: 5000, rows: 15000, bytes: 25e6 };
+export const LIMITS = { challenge: 5 * MIN, session: 60 * DAY, confirm: 10 * MIN, sessions: 20, passkeys: 10, signupsADay: 100, tries: 40, records: 25, record: 120e3, body: 1.5e6, items: 5000, rows: 15000, bytes: 25e6, ownerBytes: 200e6 };
 const random = n => enc(crypto.getRandomValues(new Uint8Array(n))), hash = async s => enc(await sha(s));
 class Stop extends Error { constructor(status, message, more) { super(message); this.status = status; this.more = more; } }
 const need = (ok, status, message, more) => { if (!ok) throw new Stop(status, message, more); };
@@ -27,6 +30,12 @@ async function read(req) {
   throw new Stop(400, 'That request could not be read.');
 }
 
+// The one person of a personal app. The row is made on first use. Its recovery value matches no code, because real ones are hashes.
+const OWNER = 'owner';
+async function owner(db) {
+  const row = () => db.prepare('SELECT * FROM users WHERE id = ?').bind(OWNER).first(); const me = await row(); if (me) return me;
+  await db.prepare('INSERT OR IGNORE INTO users (id, name, created, recovery, recovery_made) VALUES (?, ?, ?, ?, ?)').bind(OWNER, 'Owner', Date.now(), OWNER, Date.now()).run(); return row();
+}
 async function whoIs(req, db) {
   const token = (req.headers.get('cookie') ?? '').split(/;\s*/).find(c => c.startsWith(COOKIE + '='))?.slice(COOKIE.length + 1);
   if (!/^[\w-]{43}$/.test(token ?? '')) return null;
@@ -150,7 +159,7 @@ async function push({ db, body, me }) {
   const had = new Map((await db.prepare('SELECT id, updated, deleted, LENGTH(data) AS size FROM records WHERE user_id = ? AND id IN (SELECT value FROM json_each(?))').bind(me.id, JSON.stringify(clean.map(r => r.id))).all()).results.map(r => [r.id, r]));
   const fresh = clean.filter(r => !(had.get(r.id)?.updated >= r.updated)), live = id => had.has(id) && !had.get(id).deleted, items = fresh.reduce((n, r) => n + !r.deleted - live(r.id), 0), bytes = fresh.reduce((n, r) => n + r.data.length - (had.get(r.id)?.size ?? 0), 0);
   if (!fresh.length) return { saved: 0, from: me.seq, seq: me.seq, now };
-  need((items <= 0 || me.items + items <= LIMITS.items) && (bytes <= 0 || me.bytes + bytes <= LIMITS.bytes), 507, 'Your account is full. Remove some songs to sync more. Everything is still in this browser.');
+  need((items <= 0 || me.items + items <= LIMITS.items) && (bytes <= 0 || me.bytes + bytes <= (me.id === OWNER ? LIMITS.ownerBytes : LIMITS.bytes)), 507, 'Your account is full. Remove some songs to sync more. Everything is still in this browser.');
   // Deleted records keep an empty row, so the rows have a limit of their own
   if (fresh.some(r => !had.has(r.id))) { const rows = await db.prepare('SELECT COUNT(*) AS n FROM (SELECT 1 FROM records WHERE user_id = ? LIMIT ?)').bind(me.id, LIMITS.rows).first(); need(rows.n < LIMITS.rows, 507, 'Your account has reached its limit. Everything is still in this browser.'); }
   const n = fresh.length, [top] = await db.batch([db.prepare('UPDATE users SET seq = seq + ?, items = MAX(0, items + ?), bytes = MAX(0, bytes + ?) WHERE id = ? RETURNING seq').bind(n, items, bytes, me.id),
@@ -174,8 +183,10 @@ export async function accounts(req, env, url, ip) {
     if (!db) { need(get && url.pathname === '/api/account', 503, 'Accounts are not switched on yet.'); return send({ on: false }); }
     // Set APP_ORIGIN to pin the one address passkeys belong to. Otherwise it is the address Cloudflare routed here.
     const site = { origin: env.APP_ORIGIN || url.origin }; site.rpId = new URL(site.origin).hostname;
+    const personal = env.ACCOUNTS !== 'on';
     if (get) {
-      const me = await whoIs(req, db);
+      const me = personal ? await owner(db) : await whoIs(req, db);
+      if (personal && url.pathname === '/api/account') return send({ on: true, personal: true, user: { id: me.id } });
       if (url.pathname === '/api/account') return send(me ? await profile(db, me) : { on: true });
       need(name === 'sync' || name === 'data', 404, 'Not found'); need(me, 401, 'You are signed out.', { signin: true }); slow(`pull ${me.id}`, 300);
       if (name === 'data') return send(await everything(db, me));
@@ -184,8 +195,8 @@ export async function accounts(req, env, url, ip) {
     need(req.method === 'POST', 405, 'Not allowed');
     // Only this app's own pages may change anything
     need(req.headers.get('origin') === site.origin && ['same-origin', null].includes(req.headers.get('sec-fetch-site')) && /^application\/json\b/.test(req.headers.get('content-type') ?? ''), 403, 'That request did not come from this app.');
-    need(Object.hasOwn(actions, name), 404, 'Not found'); if (name !== 'sync') slow(`account ${ip}`, LIMITS.tries);
-    const me = await whoIs(req, db); if (!open.includes(name)) need(me, 401, 'You are signed out.', { signin: true });
+    need(Object.hasOwn(actions, name) && (!personal || name === 'sync'), 404, 'Not found'); if (name !== 'sync') slow(`account ${ip}`, LIMITS.tries);
+    const me = personal ? await owner(db) : await whoIs(req, db); if (!open.includes(name)) need(me, 401, 'You are signed out.', { signin: true });
     if (name === 'sync') slow(`push ${me.id}`, 200);
     if (sure.includes(name)) need(Date.now() - me.confirmed < LIMITS.confirm, 403, 'Use your passkey again to confirm it is you.', { confirm: true });
     const { cookie: set, ...body } = await actions[name]({ db, site, body: await read(req), me, ip }); return send(body, set);

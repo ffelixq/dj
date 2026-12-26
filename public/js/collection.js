@@ -16,6 +16,7 @@ export class Collection extends EventTarget {
   version = 0; // goes up whenever a song or playlist changes, so the screen knows when to draw again
   apart = new Set(); failed = new Set();
   lists = new Playlists(async all => { await store.put('settings', all, 'playlists'); this.tell(); this.dispatchEvent(new Event('kept')); });
+  fetchOwn = null; dropOwn = async () => {}; // set by online.js, which keeps own files online
   inUse = () => false; paid = () => false; // set by state.js
   async open() {
     this.songs = await store.all('songs'); this.lists.all = await store.get('settings', 'playlists') ?? []; this.apart = new Set(await store.get('settings', 'apart') ?? []); this.version++;
@@ -88,7 +89,7 @@ export class Collection extends EventTarget {
 
   // The sound of one copy
   async bytes(copy) {
-    if (copy.source === 'own') { const f = await store.get('files', copy.id); if (!f) throw new Error('The saved file is missing. Add it again.'); return f.arrayBuffer(); }
+    if (copy.source === 'own') { const f = await store.get('files', copy.id); if (f) return f.arrayBuffer(); if (this.fetchOwn) return this.fetchOwn(copy.id); throw new Error('The saved file is missing. Add it again.'); }
     let r; try { r = await fetch('/api/audio/' + copy.id); } catch { throw new Error('The internet connection failed.'); } if (!r.ok) throw new Error(await problem(r)); return r.arrayBuffer();
   }
   // The sound of a song. If its copy does not load, the next one takes over: it is studied, because its timing can differ.
@@ -146,7 +147,7 @@ export class Collection extends EventTarget {
   async save(song) { song.updated = Date.now(); await store.put('songs', bare(song)); this.tell(); }
   async remove(song) {
     this.songs = this.songs.filter(s => s.id !== song.id); const used = new Set(this.songs.flatMap(s => copiesOf(s).map(c => c.id)));
-    await store.remove('songs', song.id); for (const c of copiesOf(song)) if (c.source === 'own' && !used.has(c.id)) await store.remove('files', c.id);
+    await store.remove('songs', song.id); for (const c of copiesOf(song)) if (c.source === 'own' && !used.has(c.id)) { await store.remove('files', c.id); await this.dropOwn(c.id); }
     await this.lists.swap(song.id); this.tell();
   }
 

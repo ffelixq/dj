@@ -12,51 +12,45 @@
 <body>
 <header class="top"><a class="brand" href="/">DJ app</a><a class="button" href="/">Back to the app</a></header>
 <main>
-<div class="up"><div class="title"><h1>Privacy</h1></div><p class="intro">You can use the app without an account. Then your music and settings stay in your browser, and the app’s server keeps nothing about you in its database. An account is optional and lets your devices share a library. There are no ads and no tracking tools.</p></div>
+<div class="up"><div class="title"><h1>Privacy</h1></div><p class="intro">This is a personal app for one owner, locked with a passcode. The owner’s library, settings and sound files are kept online so they are the same on every device. There is no sign-in, there are no ads and there are no tracking tools.</p></div>
 <div class="low page">
 <h2>What is kept in this browser</h2>
 <ul>
-<li>Your own sound files. They are never uploaded.</li>
+<li>Your own sound files, on the device where you added them and on any device where you played or saved them.</li>
 <li>Your song list: titles, artists, genres, years, credits, favourites, the songs you marked as explicit or must play, and what the app worked out about each song, such as its speed, key and parts.</li>
 <li>Your playlists, and which songs you said are different recordings.</li>
 <li>Your event, your mixing preferences, and a count of the kinds of cut you choose.</li>
-<li>Your last 20 sets: the songs that played, when, and every time you tapped Working or Losing them. You tell the app about the crowd yourself: it never listens or watches. These stay in this browser, even with an account.</li>
+<li>Your last 20 sets: the songs that played, when, and every time you tapped Working or Losing them. You tell the app about the crowd yourself: it never listens or watches. These stay in this browser.</li>
 <li>Your lesson progress and lesson settings, and the colours you chose.</li>
 <li>The tool that separates singing from music, about 52 MB, once you use it. It comes from this app, and the work happens on your device, so no sound is sent anywhere.</li>
-<li>If you use an account: its ID, notes about what has been synced, and a sign-in cookie.</li>
+<li>Notes about what has been saved online.</li>
 </ul>
 <p>If you play cut previews through a second output, such as headphones, some browsers only show the list of outputs after you allow the microphone. The app turns the microphone off again straight away and records nothing from it.</p>
 <p>If you record a set, the recording is made in your browser and saved to your downloads. It is not sent to us.</p>
-<p>To remove what is kept, open Account and choose Clear this browser. Clearing the site’s data in your browser settings does the same. Recordings in your downloads are yours to delete.</p>
+<p>To remove what is kept, clear the site’s data in your browser settings. What is online stays there, and comes back the next time you open the app. Recordings in your downloads are yours to delete.</p>
 
-<h2>What an account adds</h2>
-<p>If you create an account, this is kept in a database at Cloudflare, the company that runs our server:</p>
+<h2>What is kept online</h2>
+<p>This is kept at Cloudflare, the company that runs our server:</p>
 <table>
 <tr><th scope="col">What</th><th scope="col">Why</th></tr>
-<tr><td>The name you choose, a random account ID, and the date you joined</td><td>To show whose account it is. It does not have to be your real name.</td></tr>
-<tr><td>For each passkey: its ID, its public key, a use counter, whether it can be shared between devices, and when it was added and last used</td><td>To let you sign in. Your fingerprint, face and screen lock never leave your device.</td></tr>
-<tr><td>A scrambled copy (a hash) of your recovery code, and when it was made</td><td>To check the code if you use it. We cannot read the code back.</td></tr>
-<tr><td>For each sign-in: a scrambled copy of its cookie, which passkey was used, when it started, when it ends, and when you last confirmed it was you</td><td>To keep you signed in. A sign-in ends after 60 days.</td></tr>
-<tr><td>Your song list, playlists, event, preferences, colours and lesson progress, as listed above, with the time each one changed. This includes the titles and artists of your own files, but not the files. The headphone output and the sound delay you set are not included.</td><td>To copy them to your other devices.</td></tr>
-<tr><td>A note that a song or playlist was removed, with its ID</td><td>So it is removed from your other devices too. For your own files, each device asks first.</td></tr>
-<tr><td>How many items you have saved and their total size</td><td>To keep each account within its limit.</td></tr>
+<tr><td>Your song list, playlists, event, preferences, colours and lesson progress, as listed above, with the time each one changed. The headphone output and the sound delay you set are not included.</td><td>So they are the same on all your devices.</td></tr>
+<tr><td>Your own sound files, up to 95 MB each and 9.5 GB in all, once online storage is switched on</td><td>So your songs play on all your devices.</td></tr>
+<tr><td>A note that a song or playlist was removed, with its ID</td><td>So it is removed from your other devices too.</td></tr>
 </table>
-<p>While you create an account or sign in, a one-time code for that step is also kept. It stops working after five minutes and is deleted when it is used, or the next time someone starts one of these steps. We do not ask for an email address, phone number or password.</p>
+<p>Anyone who has the passcode can open the app, see this library, and play, change or delete what is in it.</p>
 
 <h2>Who else receives something</h2>
 <ul>
 <li><strong>Cloudflare</strong> runs the server, so every request passes through it, with your internet address. The app uses that address, in memory only, to slow down repeated tries. Cloudflare may keep its own records, and may store data outside Singapore. See <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare’s privacy policy</a>.</li>
 <li><strong>Jamendo</strong> receives your searches, the genres you pick when the app builds a set, and the ID of each song you load. Our server asks on your behalf, so Jamendo sees our server and not your browser. If you open a link to Jamendo, your browser goes there directly.</li>
-<li><strong>Your password manager</strong>, such as the one in your phone or browser, may keep your passkey and copy it between your devices.</li>
 </ul>
 <p>Jamendo is the only music platform that is switched on. The app can also work with Openverse, Wikimedia Commons and ccMixter. If the owner of this app switches one on, it receives the same things in the same way, through our server. If the owner has given a contact address for the app, our server sends that address to the platforms with each request. It is the owner’s, not yours.</p>
 <p>The lettering, the code and the separation tool all come from this app, so no other company is asked for them.</p>
 
-<h2>Seeing, changing and deleting your data</h2>
+<h2>Deleting your data</h2>
 <ul>
-<li>Download my data, on the Account screen, gives you a file with everything in your account except the scrambled codes, which are only used for checking.</li>
-<li>Delete my account removes every row about you from the database straight away. Cloudflare keeps a rolling history that lets the owner restore the database to a point in the last 7 days, or 30 days on a paid plan. Your deleted data stays in that history until it runs out.</li>
-<li>Deleting the account does not clear your browsers, and signing out does not delete the account.</li>
+<li>Remove from library, under More on a song, deletes the song and its sound file here, online and on your other devices.</li>
+<li>Cloudflare keeps a rolling history of the song list and settings, which lets the owner restore them to a point in the last 7 days, or 30 days on a paid plan. Deleted entries stay in that history until it runs out. Sound files have no such history.</li>
 </ul>
 
 <h2>Your rights in Singapore</h2>
@@ -65,7 +59,7 @@
 <h2>Contact</h2>
 <p class="todo">To do before a public launch: the owner of this app must add a name and a way to contact them about personal data here.</p>
 
-<p class="quiet">Last changed on 25 December 2026.</p>
+<p class="quiet">Last changed on 27 December 2026.</p>
 </div>
 </main>
 <footer class="foot"><a href="privacy.html">Privacy</a><a href="licences.html">Licences</a></footer>

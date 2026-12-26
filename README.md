@@ -15,7 +15,9 @@ Open http://localhost:4173. Run the tests with `npm test`.
 - `MUSIC_SOURCES` lists the music platforms to use, separated by commas: `jamendo`, `openverse`, `wikimedia`, `ccmixter`. Without it, only verified ones are used, which today is `jamendo`.
 - `APP_CONTACT` is a web address or email sent to the platforms so they can reach you. Wikimedia asks for one. Set it before switching on `wikimedia` or `openverse`.
 
-- `ACCOUNTS_DB` is the file for accounts when you run the app on a computer. Without it, `accounts.local.sqlite` in this folder is used. Accounts need Node 22.5 or later, and stay off without it.
+- `ACCOUNTS=on` turns on accounts for many people, with passkeys and an Account screen. Without it the app is personal: whoever has the passcode shares one library, and nobody signs in.
+- `ACCOUNTS_DB` is the file for the synced library when you run the app on a computer. Without it, `accounts.local.sqlite` in this folder is used. It needs Node 22.5 or later.
+- `FILES_DIR` is the folder for your own sound files when you run the app on a computer. Without it, `files.local` in this folder is used. Online, they need a Cloudflare R2 bucket bound as `FILES`, and stay in the browser without one.
 - `APP_ORIGIN` (optional) is the full address of the app, such as `https://example.com`. Passkeys belong to one address, so set it once there is a final one.
 
 ## How it goes live
@@ -28,8 +30,10 @@ Cloudflare rebuilds the app after every merge to `main`, using `wrangler.jsonc`.
 | --- | --- |
 | `worker.mjs` | The server: passcode, song search and song sound. `server.mjs` runs it on a computer |
 | `library/` | `sources.mjs` connects to music platforms, `api.mjs` answers searches and sends sound |
-| `accounts.mjs`, `passkey.mjs` | Optional accounts: passkeys, sessions and sync. Needs a Cloudflare D1 database bound as `DB`, set up with `migrations/`. `local-db.mjs` stands in for it on a computer |
-| `public/js/account.js`, `sync.js`, `screen-account.js` | The Account screen and copying the library between devices. Sound files are never sent |
+| `accounts.mjs`, `passkey.mjs` | The synced library, and optional accounts with passkeys and sessions. Needs a Cloudflare D1 database bound as `DB`, set up with `migrations/`. `local-db.mjs` stands in for it on a computer |
+| `files.mjs` | The owner's own sound files online. Stops at 9.5 GB, inside Cloudflare's free 10 GB. `local-files.mjs` stands in for R2 on a computer |
+| `public/js/online.js`, `sync.js` | The personal app: the same library, settings and sound files on every device |
+| `public/js/account.js`, `screen-account.js` | The Account screen, only used with `ACCOUNTS=on` |
 | `public/js/analyse.js` | Finds the beat, bars, parts, key and energy |
 | `public/js/choose.js` | Ranks the next songs, cuts and transitions |
 | `public/js/mixer.js`, `stretch.js` | The two decks, transitions and speed matching |

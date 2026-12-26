@@ -27,7 +27,7 @@ class Device {
     return { id: b64(this.id), response: { clientDataJSON: b64(c), authenticatorData: b64(a), signature: b64(s), userHandle: this.user } };
   }
 }
-const run = async (fn, opts = {}) => { const DB = localDb(), s = app({ OPEN: true, DB, ...opts }); await new Promise(r => s.listen(0, '127.0.0.1', r)); try { await fn(`http://localhost:${s.address().port}`, DB); } finally { s.closeAllConnections(); s.close(); } };
+const run = async (fn, opts = {}) => { const DB = localDb(), s = app({ OPEN: true, DB, ACCOUNTS: 'on', ...opts }); await new Promise(r => s.listen(0, '127.0.0.1', r)); try { await fn(`http://localhost:${s.address().port}`, DB); } finally { s.closeAllConnections(); s.close(); } };
 // A pretend browser: keeps the cookie and sends what a real one sends
 const browser = (base, more = {}) => { let jar = ''; const ask = async (path, body, headers = {}) => {
   const r = await fetch(`${base}/api/${path}`, { method: body ? 'POST' : 'GET', headers: { ...(body && { 'content-type': 'application/json', origin: base, 'sec-fetch-site': 'same-origin' }), cookie: jar, ...more, ...headers }, body: body && JSON.stringify(body) });
@@ -155,6 +155,12 @@ test('colours and finished lessons follow the account, and no finished lesson is
   A.my.learn = { done: { beat: 1 }, delay: .1, simple: true }; B.my.learn = { done: { bass: 2 }, delay: .2, simple: false }; A.my.prefs.colours = 'red'; await A.sync.start(id); await B.sync.start(id);
   assert.equal(B.my.prefs.colours, 'red'); assert.deepEqual(Object.keys(B.my.learn.done).sort(), ['bass', 'beat']); assert.equal(B.my.learn.delay, .2, 'the sound delay belongs to one device');
   await A.sync.run(); assert.deepEqual(Object.keys(A.my.learn.done).sort(), ['bass', 'beat']); const seq = A.box.settings.get('sync').seq; await B.sync.run(); await A.sync.run(); assert.equal(A.box.settings.get('sync').seq, seq, 'both devices agree, so nothing more is sent');
+})));
+test('one person’s devices: own songs come along once their file is online, and a removal goes everywhere', { skip }, () => run(b => pair(b, async (A, B, id) => {
+  const there = new Set(); for (const d of [A, B]) { d.sync.personal = true; d.sync.online = x => there.has(x); }
+  await A.music.add(song('own:1')); await A.music.add(song('own:2')); there.add('own:1'); await A.sync.start(id); await B.sync.start(id); assert.equal(B.ids(), 'own:1'); assert.equal(B.sync.away[0].title, 'own:2');
+  there.add('own:2'); await B.sync.run(); assert.equal(B.ids(), 'own:1,own:2', 'it appears when its file has been uploaded'); assert.equal(B.sync.away.length, 0);
+  await B.music.remove(B.find('own:1')); await B.sync.run(); await A.sync.run(); assert.equal(A.ids(), 'own:2'); assert.equal(A.sync.parted.length, 0);
 })));
 test('changes made offline catch up, and the newest wins on both', { skip }, () => run(b => pair(b, async (A, B, id) => {
   for (const n of [1, 2, 3]) await A.music.add(song('jamendo:' + n)); await A.sync.start(id); await B.sync.start(id); A.down = B.down = true;

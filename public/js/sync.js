@@ -24,7 +24,9 @@ const MOST = { records: 25, size: 400e3, record: 120e3 };
 
 export class Sync extends EventTarget {
   // store: the browser's storage. music: the library. my: { event, prefs }. api: asks the server.
-  constructor({ store, music, my, api, now = Date.now, shown = () => {} }) { super(); Object.assign(this, { store, music, my, api, now, shown, user: null, status: 'off', note: '', away: [], parted: [], big: [] }); }
+  // personal: one person owns every device, so a removed song goes everywhere without asking.
+  // online: tells whether a sound file is kept online, so its song can play here too.
+  constructor({ store, music, my, api, now = Date.now, shown = () => {}, personal = false, online = () => false }) { super(); Object.assign(this, { store, music, my, api, now, shown, personal, online, user: null, status: 'off', note: '', away: [], parted: [], big: [] }); }
   set(status, note = '') { this.status = status; this.note = note; this.dispatchEvent(new Event('status')); }
   // The small things to sync, as text: event, preferences, and playlists and "these are different songs" marks where the library has them
   notes() {
@@ -77,7 +79,7 @@ export class Sync extends EventTarget {
     for (const k in ONE_DEVICE) if (this.my[k]) Object.assign(this.my[k], await this.store.get('settings', k));
     if (this.music.lists) this.music.lists.all = await this.store.get('settings', 'playlists') ?? this.music.lists.all;
     if (this.music.apart) this.music.apart = new Set(await this.store.get('settings', 'apart') ?? this.music.apart);
-    for (const id of Object.keys(st.away)) if (this.here(id)) { // the file was added here too, so take what the other device knew about it
+    for (const id of Object.keys(st.away)) if (this.here(id) || await this.reach(st.away[id])) { // the file was added here too, or is online now, so take what the other device knew about it
       const { data, updated } = st.away[id]; await this.place({ ...await unpack(data), updated }); st.sent[id] = updated; delete st.away[id]; this.changed = true;
     }
     for (const id of Object.keys(st.sent)) if (id.startsWith('song/') && !this.here(id) && !st.away[id] && !st.gone[id] && !await this.store.get('songs', id.slice(5))) { if (st.parted[id]) delete st.parted[id]; else st.gone[id] = this.now(); delete st.sent[id]; }
@@ -86,6 +88,7 @@ export class Sync extends EventTarget {
     if (this.music.lists) for (const id of Object.keys(st.text)) if (id.startsWith('playlist/') && !(id in notes)) { if (st.sent[id]) st.gone[id] = this.now(); delete st.text[id]; delete st.time[id]; delete st.sent[id]; }
     this.tellAll();
   }
+  async reach({ data }) { return copies(JSON.parse(data)).some(c => this.online(c.id)); }
   async place(song) { await this.store.put('songs', song); this.music.songs = [...this.music.songs.filter(s => s.id !== song.id), song]; this.changed = true; }
   tellAll() { if (!this.changed) return; this.changed = false; this.quiet = true; this.music.tell(); this.quiet = false; this.shown(); }
 
@@ -114,7 +117,7 @@ export class Sync extends EventTarget {
     if (r.deleted) {
       delete st.away[r.id]; delete st.gone[r.id]; if (!have) { delete st.sent[r.id]; return; } if (mine > when) { delete st.sent[r.id]; return; }
       // Your own file may be the only copy, so it is not deleted from here without asking
-      if (hasOwn(have)) { st.parted[r.id] = when; st.sent[r.id] = mine; } else { delete st.sent[r.id]; this.quiet = true; try { await this.music.remove(have); } finally { this.quiet = false; } this.changed = true; }
+      if (hasOwn(have) && !this.personal) { st.parted[r.id] = when; st.sent[r.id] = mine; } else { delete st.sent[r.id]; this.quiet = true; try { await this.music.remove(have); } finally { this.quiet = false; } this.changed = true; }
       return;
     }
     if (st.gone[r.id] > when) return; delete st.gone[r.id]; delete st.parted[r.id];
@@ -123,7 +126,7 @@ export class Sync extends EventTarget {
       const song = { ...await unpack(r.data), updated: when };
       // Your own file was added here and the account does not know yet: keep it with the newer record, and send that back
       if (have && mine > (st.sent[r.id] ?? 0)) { const extra = copies(have).filter(c => c.source === 'own' && !copies(song).some(q => q.id === c.id)); if (extra.length) { song.copies = [...copies(song), ...extra]; song.updated = Math.max(this.now(), when + 1); } }
-      if (!have && onlyOwn(song)) { st.away[r.id] = { data: r.data, updated: when, about: { title: song.title, artist: song.artist } }; st.sent[r.id] = when; return; }
+      if (!have && onlyOwn(song) && !copies(song).some(c => this.online(c.id))) { st.away[r.id] = { data: r.data, updated: when, about: { title: song.title, artist: song.artist } }; st.sent[r.id] = when; return; }
       if (this.here(r.id) !== have || have && this.time(have) !== mine) { delete st.sent[r.id]; return; } await this.place(song);
       // The other device may play a different copy because it lacks your file. Here, the best copy can play again.
       if (this.music.improve && hasOwn(song)) this.music.improve(song).catch(() => {});

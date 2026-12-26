@@ -70,7 +70,7 @@ async function take(all) {
 const size = b => (b < 1e6 ? 'less than 1 MB' : b < 1e9 ? `${Math.round(b / 1e6)} MB` : `${(b / 1e9).toFixed(1)} GB`);
 // Safari on an iPad or iPhone can clear a site that is not opened for a week, unless it was added to the Home Screen
 const apple = /iPad|iPhone/.test(navigator.userAgent) || navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1, installed = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
-const week = () => apple && !installed && h('p', { className: 'note' }, 'On an iPad or iPhone, add this app to your Home Screen first: press Share, then Add to Home Screen. Open it from there and add your songs. Otherwise Safari may delete them if you do not open the app for a week.');
+const week = () => apple && !installed && !music.keptOnline?.() && h('p', { className: 'note' }, 'On an iPad or iPhone, add this app to your Home Screen first: press Share, then Add to Home Screen. Open it from there and add your songs. Otherwise Safari may delete them if you do not open the app for a week.');
 async function space() {
   const s = await music.space().catch(() => null); if (!s) return $('space').replaceChildren();
   $('space').replaceChildren(...[week()].filter(Boolean), `Saved music uses ${size(s.usage)} of about ${size(s.quota)} available. `, ...(s.kept ? ['This browser has agreed to keep it until you delete it.'] : ['This browser may delete it if the device runs out of space. ', button('keep', { className: 'text', onclick: async () => { const yes = await music.keepStorage().catch(() => false); await space(); say(yes ? 'This browser will keep your music.' : 'This browser said no for now. It may agree after you have used the app for a while, or if you bookmark or install it.'); } }, 'Ask it to keep my music')]));
@@ -78,7 +78,7 @@ async function space() {
 // The first visit
 function first() {
   const none = !music.songs.length, busy = music.waiting > 0; $('first').hidden = !none || !!words(); $('shelf').hidden = none; $('saved').hidden = none;
-  if (none) $('first').replaceChildren(h('h2', {}, busy ? 'Studying your first songs' : 'Add your first songs'), h('p', {}, busy ? 'The app listens to each song to find its beat and its parts. This takes a few seconds for each one.' : 'Choose files from this device, or search above for free songs that allow remixing. Your files stay in this browser.'),
+  if (none) $('first').replaceChildren(h('h2', {}, busy ? 'Studying your first songs' : 'Add your first songs'), h('p', {}, busy ? 'The app listens to each song to find its beat and its parts. This takes a few seconds for each one.' : 'Choose files from this device, or search above for free songs that allow remixing. The app remembers them.'),
     week(),
     !busy && h('div', { className: 'acts' }, h('span', { className: 'quiet' }, 'Or try'), ...['House', 'Disco', 'Funk', 'Pop'].map(g => h('button', { type: 'button', onclick: () => { $('q').value = g; $('q').oninput(); look(); $('q').focus(); } }, g))));
 }

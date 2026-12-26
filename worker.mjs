@@ -1,7 +1,8 @@
 // The server. Cloudflare runs it online and server.mjs runs it on a computer.
-// Rules: passcode first, no songs that forbid changes, sound only from listed platforms, and no song is saved here.
+// Rules: passcode first, no songs that forbid changes, sound only from listed platforms, and only the owner's own files are saved here.
 import { musicApi } from './library/api.mjs';
 import { accounts, isAccounts } from './accounts.mjs';
+import { files, isFiles } from './files.mjs';
 
 const plainHeaders = { 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' };
 const reply = (status, body, more = {}) => new Response(typeof body === 'string' ? body : JSON.stringify(body), { status, headers: { 'content-type': 'application/json; charset=utf-8', ...plainHeaders, ...more } });
@@ -25,6 +26,7 @@ export default {
         return reply(401, 'Passcode needed', { 'content-type': 'text/plain', 'www-authenticate': 'Basic realm="DJ app", charset="UTF-8"' });
       }
       if (isAccounts(url.pathname)) return accounts(req, env, url, ip);
+      if (isFiles(url.pathname)) return await files(req, env, url, reply);
       if (req.method !== 'GET') return reply(405, { error: 'Not allowed' });
       // Cloudflare serves the files in public/
       if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(req);

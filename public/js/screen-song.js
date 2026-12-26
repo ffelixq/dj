@@ -37,6 +37,6 @@ export function panel(s, close) {
   const must = keyed('must', h('input', { type: 'checkbox', role: 'switch', checked: !!s.mustPlay, ariaLabel: `Must play ${s.title}`, onchange: async e => { s.mustPlay = e.target.checked; try { await music.save(s); if (set.now) set.suggest(); say(s.mustPlay ? `The app will suggest ${s.title} sooner.` : `${s.title} is no longer a must play.`); } catch (x) { say(x.message); } } }));
   return h('div', { className: 'more', role: 'group', ariaLabel: `More about ${s.title}`, onkeydown: e => { if (e.key === 'Escape') { e.stopPropagation(); close(); } } },
     h('div', { className: 'head' }, h('p', { className: 'quiet' }, `Key: ${KEYS[s.track.key[0]]} ${s.track.key[1] ? 'minor' : 'major'}${s.genres?.length ? `. Genres: ${s.genres.join(', ')}` : ''}`), h('div', { className: 'acts' }, h('label', { className: 'switch' }, must, 'Must play'),
-      act('Remove from library', `Remove ${s.title} from your library`, async () => { if (!own || confirm(`Remove ${s.title} and its saved file from this browser?`)) { await music.remove(s); say(`Removed ${s.title}.`); } }, { className: 'text' }))),
+      act('Remove from library', `Remove ${s.title} from your library`, async () => { if (!own || confirm(`Remove ${s.title} and its saved file from all your devices? This also deletes the online copy.`)) { await music.remove(s); say(`Removed ${s.title}.`); } }, { className: 'text' }))),
     tabs, body);
 }
