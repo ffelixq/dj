@@ -151,7 +151,7 @@ const open = ['signup/start', 'signup/finish', 'signin/start', 'signin/finish', 
 async function push({ db, body, me }) {
   const list = body.records, now = Date.now(); need(Array.isArray(list) && list.length && list.length <= LIMITS.records, 400, 'Send 1 to 25 changes at a time.');
   const clean = list.map(r => {
-    need(/^(song|setting|playlist)\/[^\p{C}\s]{1,200}$/u.test(r?.id ?? '') && Number.isSafeInteger(r.updated) && r.updated > 0 && typeof (r.data ?? '') === 'string', 400, 'One of the changes could not be read.');
+    need(/^(song|setting|playlist|tube)\/[^\p{C}\s]{1,200}$/u.test(r?.id ?? '') && Number.isSafeInteger(r.updated) && r.updated > 0 && typeof (r.data ?? '') === 'string', 400, 'One of the changes could not be read.');
     const data = r.deleted ? '' : r.data ?? ''; need(r.deleted || data, 400, 'One of the changes is empty.'); need(data.length <= LIMITS.record, 413, 'One of the songs has too much detail to save.');
     return { id: r.id, data, updated: Math.min(r.updated, now), deleted: r.deleted ? 1 : 0 };
   });

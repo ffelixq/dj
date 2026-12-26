@@ -34,5 +34,5 @@ if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).
   // Accounts are kept in a file next to this one. They need Node 22.5 or later, and stay off without it.
   let DB; try { DB = (await import('./local-db.mjs')).localDb(process.env.ACCOUNTS_DB || fileURLToPath(new URL('./accounts.local.sqlite', import.meta.url))); } catch (e) { console.error('Accounts are off:', e.message); }
   const { localFiles } = await import('./local-files.mjs'), FILES = localFiles(process.env.FILES_DIR || fileURLToPath(new URL('./files.local', import.meta.url)));
-  app({ DB, FILES, ACCOUNTS: process.env.ACCOUNTS, JAMENDO_CLIENT_ID: process.env.JAMENDO_CLIENT_ID, MUSIC_SOURCES: process.env.MUSIC_SOURCES, APP_CONTACT: process.env.APP_CONTACT, APP_PASSCODE: process.env.APP_PASSCODE, OPEN: !process.env.APP_PASSCODE }).listen(port, host, () => console.log(`DJ app: http://localhost:${port}`));
+  app({ DB, FILES, ACCOUNTS: process.env.ACCOUNTS, JAMENDO_CLIENT_ID: process.env.JAMENDO_CLIENT_ID, MUSIC_SOURCES: process.env.MUSIC_SOURCES, APP_CONTACT: process.env.APP_CONTACT, YOUTUBE_KEY: process.env.YOUTUBE_KEY, APP_PASSCODE: process.env.APP_PASSCODE, OPEN: !process.env.APP_PASSCODE }).listen(port, host, () => console.log(`DJ app: http://localhost:${port}`));
 }

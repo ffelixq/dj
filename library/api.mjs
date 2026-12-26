@@ -1,6 +1,8 @@
 // Song search and song sound. worker.mjs calls this after the passcode check.
 import { searchAll } from '../public/js/library.js';
+import { songFacts } from './facts.mjs';
 import { connect } from './sources.mjs';
+import { youtube } from './youtube.mjs';
 
 const LARGEST = 60e6, LONGEST = 900, SHORTEST = 60; // bytes, seconds
 const list = names => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`);
@@ -23,20 +25,18 @@ async function openSound(address, source, ask, signal) {
 // Stops a song that turns out larger than allowed
 const limited = body => { let n = 0; return body.pipeThrough(new TransformStream({ transform(part, out) { n += part.byteLength; n > LARGEST ? out.error(new Error('This song is too large.')) : out.enqueue(part); } })); };
 
-// The name of a YouTube video, from YouTube's public address for embedding. It needs no key. Nothing else is asked of YouTube here.
-async function title(id, ask, reply) {
-  if (!/^[\w-]{11}$/.test(id)) return reply(404, { error: 'That is not a YouTube video.' });
-  let r; try { r = await ask('https://www.youtube.com/oembed?' + new URLSearchParams({ format: 'json', url: 'https://www.youtube.com/watch?v=' + id }), { signal: AbortSignal.timeout(8000) }); } catch { return reply(502, { error: 'YouTube did not answer.' }); }
-  if (r.status === 401 || r.status === 403) return reply(403, { error: 'Its owner only allows it on YouTube itself.' }); if (r.status === 404 || r.status === 400) return reply(404, { error: 'The video was removed or is private.' }); if (!r.ok) return reply(502, { error: 'YouTube did not answer.' });
-  const { title: name = '', author_name: by = '' } = await r.json(); return reply(200, { title: String(name).slice(0, 200), by: String(by).slice(0, 100) });
-}
 export async function musicApi(url, req, env, reply) {
   if (req.method !== 'GET') return null;
-  if (url.pathname.startsWith('/api/youtube/')) return title(url.pathname.slice(13), env.FETCH ?? fetch, reply);
+  const direct = (u, o) => (env.FETCH ?? fetch)(u, o);
+  if (url.pathname.startsWith('/api/youtube/')) return youtube(url, env, direct, reply);
+  if (url.pathname === '/api/facts') {
+    const [song, artist] = ['song', 'artist'].map(k => (url.searchParams.get(k) ?? '').trim().slice(0, 150)); if (!song || !artist) return reply(400, { error: 'Say which song and artist.' });
+    try { return reply(200, await songFacts(song, artist, { ask: direct, agent: `dj-app/1.0${env.APP_CONTACT ? ` (${env.APP_CONTACT})` : ''}`, gap: env.FACTS_GAP })); } catch (e) { console.error('facts', e.message); return reply(502, { error: 'The song database did not answer.' }); }
+  }
   const { sources, ask } = connect(env, (u, o) => (env.FETCH ?? fetch)(u, o));
   const off = () => reply(503, { error: 'No music platform is set up on this server.' });
 
-  if (url.pathname === '/api/sources') return reply(200, { sources: sources.map(({ id, name, home, note }) => ({ id, name, home, note })) });
+  if (url.pathname === '/api/sources') return reply(200, { sources: sources.map(({ id, name, home, note }) => ({ id, name, home, note })), youtube: { search: !!env.YOUTUBE_KEY } });
 
   if (url.pathname === '/api/search') {
     if (!sources.length) return off();
