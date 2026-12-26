@@ -23,8 +23,16 @@ async function openSound(address, source, ask, signal) {
 // Stops a song that turns out larger than allowed
 const limited = body => { let n = 0; return body.pipeThrough(new TransformStream({ transform(part, out) { n += part.byteLength; n > LARGEST ? out.error(new Error('This song is too large.')) : out.enqueue(part); } })); };
 
+// The name of a YouTube video, from YouTube's public address for embedding. It needs no key. Nothing else is asked of YouTube here.
+async function title(id, ask, reply) {
+  if (!/^[\w-]{11}$/.test(id)) return reply(404, { error: 'That is not a YouTube video.' });
+  let r; try { r = await ask('https://www.youtube.com/oembed?' + new URLSearchParams({ format: 'json', url: 'https://www.youtube.com/watch?v=' + id }), { signal: AbortSignal.timeout(8000) }); } catch { return reply(502, { error: 'YouTube did not answer.' }); }
+  if (r.status === 401 || r.status === 403) return reply(403, { error: 'Its owner only allows it on YouTube itself.' }); if (r.status === 404 || r.status === 400) return reply(404, { error: 'The video was removed or is private.' }); if (!r.ok) return reply(502, { error: 'YouTube did not answer.' });
+  const { title: name = '', author_name: by = '' } = await r.json(); return reply(200, { title: String(name).slice(0, 200), by: String(by).slice(0, 100) });
+}
 export async function musicApi(url, req, env, reply) {
   if (req.method !== 'GET') return null;
+  if (url.pathname.startsWith('/api/youtube/')) return title(url.pathname.slice(13), env.FETCH ?? fetch, reply);
   const { sources, ask } = connect(env, (u, o) => (env.FETCH ?? fetch)(u, o));
   const off = () => reply(503, { error: 'No music platform is set up on this server.' });
 

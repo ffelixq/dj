@@ -8,6 +8,7 @@ import './screen-booth.js';
 import './screen-crowd.js';
 import './screen-board.js';
 import './screen-learn.js';
+import './screen-youtube.js';
 import { startOnline } from './online.js';
 
 document.querySelectorAll('[data-view]').forEach(b => { b.onclick = () => view(b.dataset.view); });

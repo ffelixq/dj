@@ -1,6 +1,7 @@
 // Copies the library, event and preferences between devices that share an account. Sound files are never sent.
 // Everything is saved in this browser first. A failed sync changes nothing here and is tried again later.
 
+import { merge } from './youtube.js';
 const LISTS = new Set(['wave', 'nov']), PARTS = new Set(['B', 'S']);
 const round = (v, n = 3) => (typeof v === 'number' ? Number(v.toPrecision(n)) : Array.isArray(v) ? v.map(x => round(x, n)) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, k === 'a' || k === 'z' ? x : round(x, n)])) : v);
 const through = async (bytes, stream) => new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer());
@@ -19,7 +20,7 @@ export async function unpack(text) {
 }
 const copies = s => s.copies ?? [{ id: s.key ?? s.id, source: s.source }], hasOwn = s => copies(s).some(c => c.source === 'own'), onlyOwn = s => copies(s).every(c => c.source === 'own');
 
-const ONE_DEVICE = { event: [], prefs: ['sink', 'sinkName', 'room', 'roomName', 'split'], learn: ['delay'] }; // the chosen outputs and the sound delay stay on their device
+const ONE_DEVICE = { event: [], prefs: ['sink', 'sinkName', 'room', 'roomName', 'split'], learn: ['delay'], youtube: [] }; // the chosen outputs and the sound delay stay on their device
 const MOST = { records: 25, size: 400e3, record: 120e3 };
 
 export class Sync extends EventTarget {
@@ -101,6 +102,10 @@ export class Sync extends EventTarget {
   }
   async take(st, r, when) {
     if (!r.id.startsWith('song/')) {
+      if (r.id === 'setting/youtube' && this.my.youtube && !r.deleted) { // song by song, so two devices never undo each other
+        const text = JSON.stringify(merge(this.my.youtube, JSON.parse(r.data))); if (text !== this.notes()[r.id]) await this.putNote(r.id, text);
+        st.text[r.id] = text; if (text === r.data) st.time[r.id] = st.sent[r.id] = when; else { st.time[r.id] = Math.max(this.now(), when + 1); delete st.sent[r.id]; } return;
+      }
       const now = this.notes()[r.id]; if (now !== st.text[r.id] || st.time[r.id] > when) { delete st.sent[r.id]; return; } // changed here more recently
       if (st.gone[r.id] > when) return; delete st.gone[r.id];
       if (r.deleted) { if (r.id.startsWith('playlist/') && now) await this.putNote(r.id, null); delete st.text[r.id]; delete st.time[r.id]; delete st.sent[r.id]; return; }

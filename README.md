@@ -38,6 +38,7 @@ Cloudflare rebuilds the app after every merge to `main`, using `wrangler.jsonc`.
 | `public/js/choose.js` | Ranks the next songs, cuts and transitions |
 | `public/js/mixer.js`, `stretch.js` | The two decks, transitions and speed matching |
 | `public/js/outputs.js`, `screen-outputs.js` | Two outputs: speakers for everyone and headphones for the DJ, as two devices or through a DJ split cable |
+| `public/js/youtube.js`, `screen-youtube.js` | Two official YouTube players as decks. Songs are added by link, and only the documented player controls are used, so the sound is never changed or saved |
 | `public/js/why.js`, `tour.js` | Plain sentences about the next song, and the first-time walkthrough |
 | `public/js/set.js` | Runs a set from start to finish |
 | `public/js/stems.js`, `stem-work.js`, `stem-math.js` | Splits singing from the rest of a song, on the device |

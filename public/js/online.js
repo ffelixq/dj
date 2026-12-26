@@ -9,7 +9,7 @@ import { $, h, say } from './ui.js';
 
 const tabs = 'BroadcastChannel' in globalThis ? new BroadcastChannel('dj-account') : null;
 let on = null, most = null, there = new Map(), here = new Set(), working = '', failed = new Map(), full = '', going = null, again = false, user = null;
-const sync = new Sync({ store, music, my, api, personal: true, online: id => there.has(id), shown() { tabs?.postMessage('library'); follow(my.prefs.colours); if (set.now) set.suggest(); if (!$('event').hidden && !$('event').contains(document.activeElement)) screens.event(); } });
+const sync = new Sync({ store, music, my, api, personal: true, online: id => there.has(id), shown() { tabs?.postMessage('library'); if (!$('youtube').hidden) screens.youtube(); follow(my.prefs.colours); if (set.now) set.suggest(); if (!$('event').hidden && !$('event').contains(document.activeElement)) screens.event(); } });
 const owned = () => [...new Set(music.songs.flatMap(s => copiesOf(s).filter(c => c.source === 'own').map(c => c.id)))];
 const title = id => music.songs.find(s => copiesOf(s).some(c => c.id === id))?.title ?? 'A song';
 const said = async r => { try { return (await r.json()).error; } catch { return `The server answered ${r.status}.`; } };
@@ -68,6 +68,6 @@ export function startOnline() {
   music.addEventListener('change', e => { if (!e.detail) soon(); tell(); }); music.addEventListener('kept', () => tabs?.postMessage('library')); addEventListener('saved', () => { tabs?.postMessage('library'); soon(); });
   sync.addEventListener('status', tell); addEventListener('online', () => soon(0));
   const back = () => { if (!document.hidden) soon(0); }; document.addEventListener('visibilitychange', back); setInterval(back, 120000);
-  if (tabs) tabs.onmessage = async ({ data }) => { if (data === 'files') return soon(0); if (data !== 'library') return; await music.open(); for (const k of ['event', 'prefs', 'learn']) Object.assign(my[k], await store.get('settings', k)); sync.quiet = true; music.tell(); sync.quiet = false; follow(my.prefs.colours); if (!$('event').hidden && !$('event').contains(document.activeElement)) screens.event(); };
+  if (tabs) tabs.onmessage = async ({ data }) => { if (data === 'files') return soon(0); if (data !== 'library') return; await music.open(); for (const k of ['event', 'prefs', 'learn', 'youtube']) Object.assign(my[k], await store.get('settings', k)); sync.quiet = true; music.tell(); sync.quiet = false; follow(my.prefs.colours); if (!$('event').hidden && !$('event').contains(document.activeElement)) screens.event(); };
   store.keys('files').then(k => { here = new Set(k); tell(); }); draw(); round();
 }
