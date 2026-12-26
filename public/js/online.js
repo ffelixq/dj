@@ -9,7 +9,7 @@ import { $, h, say } from './ui.js';
 
 const tabs = 'BroadcastChannel' in globalThis ? new BroadcastChannel('dj-account') : null;
 let on = null, most = null, there = new Map(), here = new Set(), working = '', failed = new Map(), full = '', going = null, again = false, user = null;
-const sync = new Sync({ store, music, my, api, personal: true, online: id => there.has(id), shown() { tabs?.postMessage('library'); if (!$('youtube').hidden) screens.youtube(); follow(my.prefs.colours); if (set.now) set.suggest(); if (!$('event').hidden && !$('event').contains(document.activeElement)) screens.event(); } });
+const sync = new Sync({ store, music, my, api, personal: true, online: id => there.has(id), shown() { tabs?.postMessage('library'); screens.youtube(); follow(my.prefs.colours); if (set.now) set.suggest(); if (!$('event').hidden && !$('event').contains(document.activeElement)) screens.event(); } });
 const owned = () => [...new Set(music.songs.flatMap(s => copiesOf(s).filter(c => c.source === 'own').map(c => c.id)))];
 const title = id => music.songs.find(s => copiesOf(s).some(c => c.id === id))?.title ?? 'A song';
 const said = async r => { try { return (await r.json()).error; } catch { return `The server answered ${r.status}.`; } };

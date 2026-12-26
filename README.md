@@ -11,6 +11,7 @@ You need Node 20 or later. From this folder:
 Open http://localhost:4173. Run the tests with `npm test`.
 
 - `JAMENDO_CLIENT_ID` turns on song search. It never reaches the browser.
+- `YOUTUBE_KEY` turns on YouTube search and playlist import inside the app. It is a free YouTube Data API v3 key and never reaches the browser. Without it, songs are added by link.
 - `APP_PASSCODE` locks the app. The browser asks for it, with any username. The online version refuses to open without one.
 - `MUSIC_SOURCES` lists the music platforms to use, separated by commas: `jamendo`, `openverse`, `wikimedia`, `ccmixter`. Without it, only verified ones are used, which today is `jamendo`.
 - `APP_CONTACT` is a web address or email sent to the platforms so they can reach you. Wikimedia asks for one. Set it before switching on `wikimedia` or `openverse`.
@@ -38,7 +39,10 @@ Cloudflare rebuilds the app after every merge to `main`, using `wrangler.jsonc`.
 | `public/js/choose.js` | Ranks the next songs, cuts and transitions |
 | `public/js/mixer.js`, `stretch.js` | The two decks, transitions and speed matching |
 | `public/js/outputs.js`, `screen-outputs.js` | Two outputs: speakers for everyone and headphones for the DJ, as two devices or through a DJ split cable |
-| `public/js/youtube.js`, `screen-youtube.js` | Two official YouTube players as decks. Songs are added by link, and only the documented player controls are used, so the sound is never changed or saved |
+| `library/youtube.mjs`, `facts.mjs` | YouTube names, search and playlists, and the speed, key, energy, genre and year of a song from MusicBrainz and ReccoBeats |
+| `public/js/yt-songs.js`, `yt-library.js` | The saved YouTube songs and their list on the Music screen. YouTube is the main source, and own files with Jamendo are the other one |
+| `public/js/yt-pick.js` | Ranks the next YouTube song and orders a whole set, from the looked-up values and what the DJ filled in |
+| `public/js/youtube.js`, `yt-decks.js`, `screen-youtube.js`, `yt-board.js` | Two official YouTube players as decks, the Mix screen around them and their board. Only the documented player controls are used, so the sound is never changed or saved |
 | `public/js/why.js`, `tour.js` | Plain sentences about the next song, and the first-time walkthrough |
 | `public/js/set.js` | Runs a set from start to finish |
 | `public/js/stems.js`, `stem-work.js`, `stem-math.js` | Splits singing from the rest of a song, on the device |
@@ -53,6 +57,8 @@ Cloudflare rebuilds the app after every merge to `main`, using `wrangler.jsonc`.
 | `public/js/screen-*.js`, `state.js`, `ui.js` | The screens |
 
 ## Music platforms
+
+YouTube is the main source and has its own screens. The platforms below belong to the other source, own files and Jamendo, where the app can work on the sound itself.
 
 Every song shows its artist, licence and a link to its page. Songs whose licence forbids changes are never offered. The server only loads sound from the hosts listed for each platform in `library/sources.mjs`.
 

@@ -53,25 +53,26 @@ function draw() {
 }
 
 const date = s => new Date(s.at).toLocaleString([], { day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' });
-function report(s, tag = 'h3') {
+export function report(s, tag = 'h3') {
   const r = review(s), list = (name, rows, none) => [h(tag, {}, name), rows.length ? h('ul', { className: 'told' }, rows.map(x => h('li', {}, h('strong', {}, x.title), h('span', { className: 'quiet' }, ` ${x.text}`)))) : h('p', { className: 'quiet' }, none)];
   return [h('div', { className: 'two' }, h('div', {}, list('What worked', r.worked, 'You did not tap Working in this set.')), h('div', {}, list('Where you lost them', r.lost, 'You did not tap Losing them in this set.'))),
     h(tag, {}, 'What was played'), h('ol', { className: 'told' }, r.songs.map(x => h('li', {}, x.title, x.artist && h('span', { className: 'quiet' }, ` by ${x.artist}`)))),
     h('div', { className: 'acts' }, h('button', { ariaLabel: `Copy the review of ${s.name}, ${date(s)}`, onclick: async () => { try { await navigator.clipboard.writeText(reviewText(s, date(s))); say('Copied the review.'); } catch { say('The browser blocked copying.'); } } }, 'Copy'),
       h('button', { ariaLabel: `Delete ${s.name}, ${date(s)}`, onclick: () => { if (!confirm('Delete this set from your past sets?')) return; if (fresh === s) { fresh = null; $('review').replaceChildren(); } crowd.forget(s.id); say('Deleted.'); } }, 'Delete'))];
 }
-const size = s => { const r = review(s); return `${r.minutes} ${r.minutes === 1 ? 'minute' : 'minutes'}, ${s.songs.length} ${s.songs.length === 1 ? 'song' : 'songs'}`; };
-let fresh = null; const opened = new Set();
-function sets() {
-  $('sets').hidden = !crowd.past.length; $('sets').querySelector('summary').textContent = `Past sets, ${crowd.past.length}`;
-  $('sets').querySelector('div').replaceChildren(...crowd.past.map(s => h('details', { open: opened.has(s.id), ontoggle: e => { e.target.open ? opened.add(s.id) : opened.delete(s.id); } }, h('summary', {}, `${s.name}, ${date(s)}`), h('p', { className: 'quiet' }, size(s)), report(s))));
-}
+export const size = s => { const r = review(s); return `${r.minutes} ${r.minutes === 1 ? 'minute' : 'minutes'}, ${s.songs.length} ${s.songs.length === 1 ? 'song' : 'songs'}`; };
+let fresh = null; const opened = new Set(), places = [$('sets')];
+export const pastSets = box => { places.push(box); sets(); }; // the YouTube side shows them too
+function sets() { for (const box of places) {
+  box.hidden = !crowd.past.length; box.querySelector('summary').textContent = `Past sets, ${crowd.past.length}`;
+  box.querySelector('div').replaceChildren(...crowd.past.map(s => h('details', { open: opened.has(s.id), ontoggle: e => { e.target.open ? opened.add(s.id) : opened.delete(s.id); } }, h('summary', {}, `${s.name}, ${date(s)}`), h('p', { className: 'quiet' }, size(s)), report(s))));
+} }
 set.addEventListener('played', () => {
   if (set.played.length === 1) { crowd.begin(EVENTS[my.event.type]?.name ?? 'Set'); fresh = null; answer = null; $('review').replaceChildren(); }
   crowd.played(set.played.at(-1)); if (answer && answer.kind !== 'losing') answer = null; else if (answer) answer = { kind: 'done', text: 'The new song is on. Tap again if anything changes.' }; draw();
 });
 set.addEventListener('change', () => {
-  if (set.state === 'idle' && crowd.live) { fresh = crowd.end(); $('review').replaceChildren(...(fresh ? [h('h2', {}, 'How the set went'), h('p', { className: 'quiet' }, `${fresh.name}, ${size(fresh)}. It is kept in Past sets below.`), ...report(fresh)] : [])); }
+  if (set.state === 'idle' && crowd.live && !crowd.live.tube) { fresh = crowd.end(); $('review').replaceChildren(...(fresh ? [h('h2', {}, 'How the set went'), h('p', { className: 'quiet' }, `${fresh.name}, ${size(fresh)}. It is kept in Past sets below.`), ...report(fresh)] : [])); }
   draw();
 });
 crowd.addEventListener('change', () => { save(); sets(); });

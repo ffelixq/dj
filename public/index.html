@@ -24,7 +24,7 @@
 <body>
 <header class="top">
   <strong class="brand">DJ app</strong>
-  <nav aria-label="Main"><button data-view="event">Event</button><button data-view="music">Music</button><button data-view="booth">Mix</button><button data-view="youtube">YouTube</button><button data-view="learn">Learn</button></nav>
+  <nav aria-label="Main"><button data-view="event">Event</button><button data-view="music">Music</button><button data-view="booth">Mix</button><button data-view="learn">Learn</button></nav>
   <div class="opt" id="opt"></div>
 </header>
 <p id="note" role="status"></p>
@@ -38,7 +38,7 @@
       <div class="night" id="night" role="img"></div>
       <div class="ends"><span>Start</span><span>Taller means more energy</span><span id="ending"></span></div>
       <div class="act"><p class="say" id="summary"></p><button type="button" class="main" id="build">Build and play a set</button><button type="button" id="pick">I’ll choose the songs</button></div>
-      <p class="quiet found">Building a set finds independent songs on Jamendo that allow remixing and adds them to your library: 10 for a short set, up to 40 for a long one.</p>
+      <p class="quiet found" id="foundin">Building a set finds independent songs on Jamendo that allow remixing and adds them to your library: 10 for a short set, up to 40 for a long one.</p>
       <div class="making" id="making" hidden><div role="status"><strong id="step"></strong><p class="quiet" id="detail"></p></div><progress id="bar" aria-label="Songs added"></progress></div>
     </div>
     <div class="low">
@@ -47,7 +47,7 @@
         <div>
           <fieldset class="chips" id="ages"><legend>Who is coming?</legend></fieldset>
           <fieldset class="chips" id="paid"><legend>Is this a paid event?</legend></fieldset>
-          <p class="quiet">For paid events, the app only finds and suggests songs whose licence allows it. Your own files are included, so check their rights yourself.</p>
+          <p class="quiet" id="paidnote">For paid events, the app only finds and suggests songs whose licence allows it. Your own files are included, so check their rights yourself.</p>
         </div>
         <div>
           <fieldset class="chips" id="clean"><legend>Clean songs only?</legend></fieldset>
@@ -65,7 +65,8 @@
         <fieldset class="chips" id="minutes"><legend>How long is the set?</legend></fieldset>
       </div>
       <div id="part-taste" hidden>
-        <div class="fields styles">
+        <p class="quiet" id="tubestyle" hidden>For YouTube songs, choose the fade length and how long each song plays under Fades on the Mix screen. Speed matching and bass swaps need your own files or Jamendo.</p>
+        <div class="fields styles" id="styles">
           <label>Transition<select name="style"><option value="auto">Let the app choose</option><option value="bass">Bass swap</option><option value="instrumental">Instrumental blend</option><option value="fade">Smooth blend</option><option value="filter">Filter sweep</option><option value="echo">Echo out</option><option value="cut">Hard cut</option></select></label>
           <label>Blend length<select name="bars"><option value="">Let the app choose</option><option value="2">2 bars</option><option value="4">4 bars</option><option value="8">8 bars</option></select></label>
           <label>Play each song for<select name="play"><option value="short">About 1 minute</option><option value="medium">About 2 minutes</option><option value="long">About 3 minutes</option><option value="full">Most of the song</option></select></label>
@@ -79,7 +80,7 @@
 
 <section id="music" hidden>
   <div class="up">
-    <div class="title"><h1>Your music</h1></div>
+    <div class="title" id="musictop"><h1>Your music</h1></div>
     <div class="find">
       <form id="find" role="search"><input type="search" id="q" aria-label="Search your library and new songs" placeholder="Search your library and new songs" maxlength="100" enterkeyhint="search" autocomplete="off"></form>
       <label class="button main">Add my files<input type="file" id="files" accept="audio/*,.mp3,.m4a,.aac,.flac,.wav,.ogg,.oga,.opus,.aif,.aiff,.webm" multiple></label>

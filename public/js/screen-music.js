@@ -4,8 +4,10 @@ import { place, platform } from './library.js';
 import { panel } from './screen-song.js';
 import { drawPlaylists, listed, opened, shelf } from './screen-playlists.js';
 import { keep, music, my, screens, set, view } from './state.js';
+import { sources } from './yt-library.js';
 import { $, credit, h, link, lively, say, time } from './ui.js';
 
+$('musictop').append(sources('files'));
 const STEP = 60, FEW = 6; // rows drawn at a time, so a big library stays quick. While searching only a few, so new songs stay in sight
 const list = names => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`);
 const songs = n => `${n} ${n === 1 ? 'song' : 'songs'}`;

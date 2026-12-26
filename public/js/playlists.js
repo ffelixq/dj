@@ -1,4 +1,4 @@
-// The DJ's playlists: { id, name, songs: [song ids in order] }. `keep` saves the whole list of playlists.
+// The DJ's playlists: { id, name, songs: [song ids in order], tube: true for a list of YouTube songs }. `keep` saves the whole list of playlists.
 export class Playlists {
   all = [];
   constructor(keep = () => {}) { this.keep = keep; }
@@ -8,7 +8,7 @@ export class Playlists {
     const n = String(name ?? '').trim().slice(0, 60); if (!n) throw new Error('Give the playlist a name first.');
     if (this.all.some(p => p.id !== id && p.name.toLowerCase() === n.toLowerCase())) throw new Error(`You already have a playlist called ${n}.`); return n;
   }
-  async create(name) { const p = { id: 'list:' + crypto.randomUUID(), name: this.clean(name), songs: [] }; this.all.push(p); await this.save(); return p; }
+  async create(name, more = {}) { const p = { id: 'list:' + crypto.randomUUID(), name: this.clean(name), songs: [], ...more }; this.all.push(p); await this.save(); return p; }
   async rename(id, name) { this.get(id).name = this.clean(name, id); await this.save(); }
   async remove(id) { this.all = this.all.filter(p => p.id !== id); await this.save(); }
   async add(id, song) { const p = this.get(id); if (!p.songs.includes(song)) { p.songs.push(song); await this.save(); } }

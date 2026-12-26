@@ -85,7 +85,7 @@ export class Crowd extends EventTarget {
 
 const clock = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 export function review(set) {
-  const line = t => ({ title: t.song.title, artist: t.song.artist, text: [`at ${clock(Math.max(0, t.place))}`, t.part.toLowerCase(), `energy ${Math.round(t.energy * 100)} of 100`, t.genre && title(t.genre)].filter(Boolean).join(', ') });
+  const line = t => ({ title: t.song.title, artist: t.song.artist, text: [`at ${clock(Math.max(0, t.place))}`, t.part.toLowerCase(), Number.isFinite(t.energy) && `energy ${Math.round(t.energy * 100)} of 100`, t.genre && title(t.genre)].filter(Boolean).join(', ') });
   return { minutes: Math.max(1, Math.round((set.end - set.at) / 60000)), worked: set.taps.filter(t => t.kind === 'working').map(line), lost: set.taps.filter(t => t.kind === 'losing').map(line), songs: set.songs };
 }
 export function reviewText(set, when = new Date(set.at).toLocaleString()) {

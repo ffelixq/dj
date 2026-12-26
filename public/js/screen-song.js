@@ -11,7 +11,7 @@ const act = (text, label, work, props = {}) => keyed(label, h('button', { type: 
 const field = (text, name, value, more = {}) => h('label', {}, text, h('input', { type: 'text', name, value, maxLength: 200, ...more }));
 
 function lists(s) {
-  return h('div', { className: 'inlists' }, music.lists.all.length ? music.lists.all.map(p => h('label', { className: 'check' }, keyed(`in ${p.id}`, h('input', { type: 'checkbox', checked: p.songs.includes(s.id), onchange: async e => { try { await (e.target.checked ? music.lists.add(p.id, s.id) : music.lists.take(p.id, s.id)); } catch (x) { say(x.message); } } })), p.name)) : h('p', { className: 'quiet' }, 'You have no playlists yet. Press New playlist above your songs to make one.'));
+  return h('div', { className: 'inlists' }, music.lists.all.some(p => !p.tube) ? music.lists.all.filter(p => !p.tube).map(p => h('label', { className: 'check' }, keyed(`in ${p.id}`, h('input', { type: 'checkbox', checked: p.songs.includes(s.id), onchange: async e => { try { await (e.target.checked ? music.lists.add(p.id, s.id) : music.lists.take(p.id, s.id)); } catch (x) { say(x.message); } } })), p.name)) : h('p', { className: 'quiet' }, 'You have no playlists yet. Press New playlist above your songs to make one.'));
 }
 function details(s) {
   return h('form', { className: 'fields', onsubmit: async e => {

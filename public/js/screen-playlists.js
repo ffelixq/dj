@@ -7,6 +7,7 @@ import { $, h, say, time } from './ui.js';
 export const shelf = { pick: 'all', mode: '', naming: false, draw() {} };
 let order = null; // the playlist being played in order
 const isOwn = s => copiesOf(s).some(c => c.source === 'own');
+const files = () => music.lists.all.filter(p => !p.tube); // lists of YouTube songs are on the YouTube side
 export const opened = () => music.lists.get(shelf.pick);
 export const inside = p => { const by = new Map(music.songs.map(s => [s.id, s])); return p.songs.map(id => by.get(id)).filter(Boolean); };
 // The songs to show, before searching and filtering
@@ -25,7 +26,7 @@ function redraw(box, kids, spare) {
 export function drawPlaylists() {
   if (!['all', 'own', 'liked'].includes(shelf.pick) && !opened()) Object.assign(shelf, { pick: 'all', mode: '' });
   const chip = (pick, name) => button(`list ${pick}`, { ariaPressed: String(shelf.pick === pick), onclick: () => go(pick) }, name);
-  redraw($('lists'), [chip('all', 'All songs'), music.songs.some(isOwn) && chip('own', 'My files'), chip('liked', 'Favourites'), ...music.lists.all.map(p => chip(p.id, p.name)), button('new', { className: 'text', ariaExpanded: String(shelf.naming), onclick: () => { shelf.naming = !shelf.naming; shelf.draw(); $('newlist')?.focus(); } }, 'New playlist')], `list ${shelf.pick}`);
+  redraw($('lists'), [chip('all', 'All songs'), music.songs.some(isOwn) && chip('own', 'My files'), chip('liked', 'Favourites'), ...files().map(p => chip(p.id, p.name)), button('new', { className: 'text', ariaExpanded: String(shelf.naming), onclick: () => { shelf.naming = !shelf.naming; shelf.draw(); $('newlist')?.focus(); } }, 'New playlist')], `list ${shelf.pick}`);
   const p = opened(), only = my.event.playlist && music.lists.get(my.event.playlist);
   redraw($('listtools'), [shelf.naming && naming(), p && tools(p), only && only !== p && h('p', { className: 'note' }, `The app only suggests songs from ${only.name}. `, button('whole', { className: 'text', onclick: () => limit(null) }, 'Use all my songs'))], 'edit');
   $('listtools').hidden = !$('listtools').children.length;

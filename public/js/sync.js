@@ -31,13 +31,14 @@ export class Sync extends EventTarget {
   set(status, note = '') { this.status = status; this.note = note; this.dispatchEvent(new Event('status')); }
   // The small things to sync, as text: event, preferences, and playlists and "these are different songs" marks where the library has them
   notes() {
-    const out = {}; for (const k in ONE_DEVICE) { if (!this.my[k]) continue; const v = { ...this.my[k] }; for (const own of ONE_DEVICE[k]) delete v[own]; out['setting/' + k] = JSON.stringify(v); }
+    const out = {}; for (const k in ONE_DEVICE) { if (!this.my[k]) continue; const v = { ...this.my[k] }; for (const own of ONE_DEVICE[k]) delete v[own]; if (k === 'youtube') { for (const [id, s] of Object.entries(v.songs ?? {})) out['tube/' + id] = JSON.stringify(s); delete v.songs; } out['setting/' + k] = JSON.stringify(v); }
     if (this.music.apart) out['setting/apart'] = JSON.stringify([...this.music.apart].sort());
     for (const p of this.music.lists?.all ?? []) out['playlist/' + p.id] = JSON.stringify(p); return out;
   }
   async putNote(id, text) {
     const key = id.slice(id.indexOf('/') + 1), v = text && JSON.parse(text), { lists } = this.music;
-    if (id.startsWith('playlist/')) { if (!lists) return; const at = lists.all.findIndex(p => p.id === key); if (at < 0) { if (v) lists.all.push(v); } else if (v) lists.all[at] = v; else lists.all.splice(at, 1); await this.store.put('settings', lists.all, 'playlists'); }
+    if (id.startsWith('tube/')) { const { songs, gone } = this.my.youtube; if (v) { songs[key] = v; delete gone[key]; } else delete songs[key]; await this.store.put('settings', this.my.youtube, 'youtube'); }
+    else if (id.startsWith('playlist/')) { if (!lists) return; const at = lists.all.findIndex(p => p.id === key); if (at < 0) { if (v) lists.all.push(v); } else if (v) lists.all[at] = v; else lists.all.splice(at, 1); await this.store.put('settings', lists.all, 'playlists'); }
     else if (key === 'apart') { if (!this.music.apart) return; this.music.apart = new Set(v); await this.store.put('settings', v, key); }
     else { if (key === 'learn') v.done = { ...this.my.learn.done, ...v.done }; Object.assign(this.my[key], v); // a finished lesson stays finished
       await this.store.put('settings', this.my[key], key); }
@@ -63,7 +64,7 @@ export class Sync extends EventTarget {
     this.running = (async () => { do { this.again = false; await this.alone(() => this.once()); } while (this.again && this.status === 'done'); })().finally(() => { this.running = null; }); return this.running;
   }
   async once() {
-    const st = await this.store.get('settings', 'sync'); if (!st) return; const signedIn = this.user && this.user === st.user;
+    const st = await this.store.get('settings', 'sync'); if (!st) return; if (!st.tube) { st.tube = 1; st.seq = 0; } /* an older version of the app skipped YouTube songs, so look at everything once more */ const signedIn = this.user && this.user === st.user;
     try {
       await this.notice(st); await this.save(st); if (!signedIn) return;
       this.set('busy', 'Syncing'); await this.pull(st); await this.push(st); this.last = this.now(); this.set('done');
@@ -77,7 +78,7 @@ export class Sync extends EventTarget {
   // Works out what changed in this browser since the last look
   async notice(st) {
     // Another tab may have saved newer playlists or settings, and an old view of them must not count as a change
-    for (const k in ONE_DEVICE) if (this.my[k]) Object.assign(this.my[k], await this.store.get('settings', k));
+    for (const k in ONE_DEVICE) if (this.my[k]) { const v = await this.store.get('settings', k); Object.assign(this.my[k], k === 'youtube' && v ? merge(this.my[k], v) : v); } // YouTube songs song by song, because one may be changing right now
     if (this.music.lists) this.music.lists.all = await this.store.get('settings', 'playlists') ?? this.music.lists.all;
     if (this.music.apart) this.music.apart = new Set(await this.store.get('settings', 'apart') ?? this.music.apart);
     for (const id of Object.keys(st.away)) if (this.here(id) || await this.reach(st.away[id])) { // the file was added here too, or is online now, so take what the other device knew about it
@@ -86,7 +87,7 @@ export class Sync extends EventTarget {
     for (const id of Object.keys(st.sent)) if (id.startsWith('song/') && !this.here(id) && !st.away[id] && !st.gone[id] && !await this.store.get('songs', id.slice(5))) { if (st.parted[id]) delete st.parted[id]; else st.gone[id] = this.now(); delete st.sent[id]; }
     for (const s of this.music.songs) if (st.gone['song/' + s.id] <= this.time(s)) delete st.gone['song/' + s.id]; // added again
     const notes = this.notes(); for (const [id, t] of Object.entries(notes)) if (st.text[id] !== t) { st.time[id] = st.text[id] === undefined && !st.seq ? 1 : this.now(); st.text[id] = t; delete st.gone[id]; } // settings already in the account win over a new device's
-    if (this.music.lists) for (const id of Object.keys(st.text)) if (id.startsWith('playlist/') && !(id in notes)) { if (st.sent[id]) st.gone[id] = this.now(); delete st.text[id]; delete st.time[id]; delete st.sent[id]; }
+    for (const id of Object.keys(st.text)) if ((this.music.lists && id.startsWith('playlist/') || this.my.youtube && id.startsWith('tube/')) && !(id in notes)) { if (st.sent[id]) st.gone[id] = this.now(); delete st.text[id]; delete st.time[id]; delete st.sent[id]; }
     this.tellAll();
   }
   async reach({ data }) { return copies(JSON.parse(data)).some(c => this.online(c.id)); }
@@ -103,13 +104,13 @@ export class Sync extends EventTarget {
   async take(st, r, when) {
     if (!r.id.startsWith('song/')) {
       if (r.id === 'setting/youtube' && this.my.youtube && !r.deleted) { // song by song, so two devices never undo each other
-        const text = JSON.stringify(merge(this.my.youtube, JSON.parse(r.data))); if (text !== this.notes()[r.id]) await this.putNote(r.id, text);
+        const all = merge(this.my.youtube, JSON.parse(r.data)); if (JSON.stringify(all) !== JSON.stringify(this.my.youtube)) { Object.assign(this.my.youtube, all); await this.store.put('settings', this.my.youtube, 'youtube'); this.changed = true; } const text = this.notes()[r.id];
         st.text[r.id] = text; if (text === r.data) st.time[r.id] = st.sent[r.id] = when; else { st.time[r.id] = Math.max(this.now(), when + 1); delete st.sent[r.id]; } return;
       }
       const now = this.notes()[r.id]; if (now !== st.text[r.id] || st.time[r.id] > when) { delete st.sent[r.id]; return; } // changed here more recently
       if (st.gone[r.id] > when) return; delete st.gone[r.id];
-      if (r.deleted) { if (r.id.startsWith('playlist/') && now) await this.putNote(r.id, null); delete st.text[r.id]; delete st.time[r.id]; delete st.sent[r.id]; return; }
-      if (!r.id.startsWith('playlist/') && !(r.id in this.notes())) return; // from a newer version of the app
+      if (r.deleted) { if (/^(playlist|tube)\//.test(r.id) && now) await this.putNote(r.id, null); delete st.text[r.id]; delete st.time[r.id]; delete st.sent[r.id]; return; }
+      if (!/^(playlist|tube)\//.test(r.id) && !(r.id in this.notes())) return; if (r.id.startsWith('tube/') && !this.my.youtube) return; // from a newer version of the app
       if (now && now !== r.data && st.time[r.id] === 1 && r.id.startsWith('playlist/')) { // first sync here: keep the songs of both
         const theirs = JSON.parse(r.data), songs = [...new Set([...theirs.songs, ...JSON.parse(now).songs])];
         if (songs.length > theirs.songs.length) { const text = JSON.stringify({ ...theirs, songs }); await this.putNote(r.id, text); st.text[r.id] = text; st.time[r.id] = this.now(); delete st.sent[r.id]; return; }
