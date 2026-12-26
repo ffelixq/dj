@@ -19,7 +19,7 @@ export async function unpack(text) {
 }
 const copies = s => s.copies ?? [{ id: s.key ?? s.id, source: s.source }], hasOwn = s => copies(s).some(c => c.source === 'own'), onlyOwn = s => copies(s).every(c => c.source === 'own');
 
-const ONE_DEVICE = { event: [], prefs: ['sink'] }; // the headphone choice stays on its device
+const ONE_DEVICE = { event: [], prefs: ['sink'], learn: ['delay'] }; // the headphone choice and the sound delay stay on their device
 const MOST = { records: 25, size: 400e3, record: 120e3 };
 
 export class Sync extends EventTarget {
@@ -28,7 +28,7 @@ export class Sync extends EventTarget {
   set(status, note = '') { this.status = status; this.note = note; this.dispatchEvent(new Event('status')); }
   // The small things to sync, as text: event, preferences, and playlists and "these are different songs" marks where the library has them
   notes() {
-    const out = {}; for (const k in ONE_DEVICE) { const v = { ...this.my[k] }; for (const own of ONE_DEVICE[k]) delete v[own]; out['setting/' + k] = JSON.stringify(v); }
+    const out = {}; for (const k in ONE_DEVICE) { if (!this.my[k]) continue; const v = { ...this.my[k] }; for (const own of ONE_DEVICE[k]) delete v[own]; out['setting/' + k] = JSON.stringify(v); }
     if (this.music.apart) out['setting/apart'] = JSON.stringify([...this.music.apart].sort());
     for (const p of this.music.lists?.all ?? []) out['playlist/' + p.id] = JSON.stringify(p); return out;
   }
@@ -36,7 +36,8 @@ export class Sync extends EventTarget {
     const key = id.slice(id.indexOf('/') + 1), v = text && JSON.parse(text), { lists } = this.music;
     if (id.startsWith('playlist/')) { if (!lists) return; const at = lists.all.findIndex(p => p.id === key); if (at < 0) { if (v) lists.all.push(v); } else if (v) lists.all[at] = v; else lists.all.splice(at, 1); await this.store.put('settings', lists.all, 'playlists'); }
     else if (key === 'apart') { if (!this.music.apart) return; this.music.apart = new Set(v); await this.store.put('settings', v, key); }
-    else { Object.assign(this.my[key], v); await this.store.put('settings', this.my[key], key); }
+    else { if (key === 'learn') v.done = { ...this.my.learn.done, ...v.done }; Object.assign(this.my[key], v); // a finished lesson stays finished
+      await this.store.put('settings', this.my[key], key); }
     this.changed = true;
   }
   time(song) { return song.updated ?? song.added ?? 1; }
@@ -73,7 +74,7 @@ export class Sync extends EventTarget {
   // Works out what changed in this browser since the last look
   async notice(st) {
     // Another tab may have saved newer playlists or settings, and an old view of them must not count as a change
-    for (const k in ONE_DEVICE) Object.assign(this.my[k], await this.store.get('settings', k));
+    for (const k in ONE_DEVICE) if (this.my[k]) Object.assign(this.my[k], await this.store.get('settings', k));
     if (this.music.lists) this.music.lists.all = await this.store.get('settings', 'playlists') ?? this.music.lists.all;
     if (this.music.apart) this.music.apart = new Set(await this.store.get('settings', 'apart') ?? this.music.apart);
     for (const id of Object.keys(st.away)) if (this.here(id)) { // the file was added here too, so take what the other device knew about it
@@ -105,7 +106,9 @@ export class Sync extends EventTarget {
         const theirs = JSON.parse(r.data), songs = [...new Set([...theirs.songs, ...JSON.parse(now).songs])];
         if (songs.length > theirs.songs.length) { const text = JSON.stringify({ ...theirs, songs }); await this.putNote(r.id, text); st.text[r.id] = text; st.time[r.id] = this.now(); delete st.sent[r.id]; return; }
       }
-      if (now !== r.data) await this.putNote(r.id, r.data); const text = this.notes()[r.id]; if (text === undefined) return; st.text[r.id] = text; st.time[r.id] = st.sent[r.id] = when; return;
+      if (now !== r.data) await this.putNote(r.id, r.data); const text = this.notes()[r.id]; if (text === undefined) return; st.text[r.id] = text; st.time[r.id] = st.sent[r.id] = when;
+      if (r.id === 'setting/learn' && Object.keys(JSON.parse(text).done).length > Object.keys(JSON.parse(r.data).done ?? {}).length) { st.time[r.id] = this.now(); delete st.sent[r.id]; } // lessons finished here too, so tell the account
+      return;
     }
     const have = this.here(r.id), mine = have ? this.time(have) : 0;
     if (r.deleted) {

@@ -151,6 +151,11 @@ test('two devices share songs, favourites, settings and deletions', { skip }, ()
   await B.sync.keepParted(B.find('own:1')); await B.sync.run(); await A.sync.run(); assert.equal(A.sync.away[0].id, 'own:1'); await B.sync.run(); assert.equal(B.sync.parted.length, 0);
   B.my.prefs.style = 'cut'; await B.sync.run(); await A.sync.run(); assert.equal(A.my.prefs.style, 'cut');
 })));
+test('colours and finished lessons follow the account, and no finished lesson is lost', { skip }, () => run(b => pair(b, async (A, B, id) => {
+  A.my.learn = { done: { beat: 1 }, delay: .1, simple: true }; B.my.learn = { done: { bass: 2 }, delay: .2, simple: false }; A.my.prefs.colours = 'red'; await A.sync.start(id); await B.sync.start(id);
+  assert.equal(B.my.prefs.colours, 'red'); assert.deepEqual(Object.keys(B.my.learn.done).sort(), ['bass', 'beat']); assert.equal(B.my.learn.delay, .2, 'the sound delay belongs to one device');
+  await A.sync.run(); assert.deepEqual(Object.keys(A.my.learn.done).sort(), ['bass', 'beat']); const seq = A.box.settings.get('sync').seq; await B.sync.run(); await A.sync.run(); assert.equal(A.box.settings.get('sync').seq, seq, 'both devices agree, so nothing more is sent');
+})));
 test('changes made offline catch up, and the newest wins on both', { skip }, () => run(b => pair(b, async (A, B, id) => {
   for (const n of [1, 2, 3]) await A.music.add(song('jamendo:' + n)); await A.sync.start(id); await B.sync.start(id); A.down = B.down = true;
   A.find('jamendo:1').liked = true; await A.music.save(A.find('jamendo:1')); await B.music.remove(B.find('jamendo:1')); await B.sync.run(); assert.equal(B.sync.status, 'offline');

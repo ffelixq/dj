@@ -8,7 +8,7 @@ import * as store from './store.js';
 import { $, h, say as announce } from './ui.js';
 
 const MIX = { id: 'mix', title: 'Practice mix', about: 'Put it all together', text: ['Mix one song into the next with the crossfader and the EQ.', 'Afterwards you see how your timing, bass and loudness compare with the app’s version, and you can hear both.'], ask: 'Can you mix one song into the next?', task: 'Start with song B’s bass down. Move the crossfader to B during the blend, and swap the bass on the way.' };
-const ALL = [...LESSONS, MIX], root = $('learn'), keep = () => store.put('settings', { done: progress.done, delay: progress.delay, simple: progress.simple }, 'learn').catch(() => {});
+const ALL = [...LESSONS, MIX], root = $('learn'), keep = () => { store.put('settings', { ...progress }, 'learn').then(() => dispatchEvent(new Event('saved'))).catch(() => {}); };
 let current = null, clean = null;
 const article = h('article', { className: 'up' }), list = h('ol', { className: 'lessons' }), held = h('div', { className: 'held', hidden: true }, h('p', {}, 'Your set is paused while you practise.'), h('button', { onclick: async () => { await carryOn(); view('booth'); } }, 'Carry on with the set'));
 const plain = h('input', { type: 'checkbox', role: 'switch', onchange: () => { progress.simple = plain.checked; keep(); open(current, false); } }), mode = h('label', { className: 'switch' }, plain, 'Use simple practice sounds instead of my songs');
@@ -35,5 +35,4 @@ function open(id, focus = true) {
 listeners.add(() => { held.hidden = !heldSet(); });
 // Leaving the screen stops the lesson's sound
 new MutationObserver(() => { if (root.hidden) quiet(); }).observe(root, { attributes: true, attributeFilter: ['hidden'] });
-const saved = store.get('settings', 'learn').then(s => { if (s) { Object.assign(progress, s); } }).catch(() => announce('This browser is not saving data, so your lesson progress will be lost when you close the page.'));
-screens.learn = async () => { const asked = screens.learn.lesson; delete screens.learn.lesson; await saved; if (root.hidden) return; held.hidden = !heldSet(); open(asked ?? current ?? ALL.find(l => !progress.done[l.id])?.id ?? ALL[0].id, !!asked); };
+screens.learn = () => { const asked = screens.learn.lesson; delete screens.learn.lesson; if (root.hidden) return; held.hidden = !heldSet(); open(asked ?? current ?? ALL.find(l => !progress.done[l.id])?.id ?? ALL[0].id, !!asked); };

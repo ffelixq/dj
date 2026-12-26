@@ -5,7 +5,7 @@ import { half, make, RATE, SOUNDS } from './lessons.js';
 import { Line, Mixer } from './mixer.js';
 import { music, my, set } from './state.js';
 
-export const progress = { done: {}, delay: 0, simple: false };
+export const progress = my.learn;
 
 // ---- Practice songs and own songs ----
 const buffer = x => { const b = new AudioBuffer({ length: x.length, sampleRate: RATE, numberOfChannels: 1 }); b.copyToChannel(x, 0); return b; };

@@ -53,21 +53,33 @@ $('morefound').onclick = () => { const at = showing; showing += 20; results(); $
 })();
 
 // ---- The DJ's own files ----
-$('files').onchange = async e => {
-  const files = [...e.target.files]; e.target.value = ''; if (!files.length) return; let ok = 0; const bad = []; const kept = music.keepStorage().catch(() => false);
+const SOUND = /\.(mp3|m4a|aac|flac|wav|ogg|oga|opus|aiff?|webm)$/i, FOLDERS = 'webkitdirectory' in HTMLInputElement.prototype;
+$('addfolder').hidden = !FOLDERS;
+$('files').onchange = $('folder').onchange = e => { const files = [...e.target.files]; e.target.value = ''; take(files); };
+// Files can also be dropped anywhere on the page
+const dropped = e => e.dataTransfer?.types.includes('Files');
+addEventListener('dragover', e => { if (dropped(e)) e.preventDefault(); });
+addEventListener('drop', e => { if (!dropped(e)) return; e.preventDefault(); if ($('music').hidden) view('music'); take([...e.dataTransfer.files]); });
+async function take(all) {
+  // A folder also holds covers and hidden files, so those are left out without a word
+  const files = all.length > 1 ? all.filter(f => SOUND.test(f.name) && !f.name.startsWith('.')) : all; if (!files.length) return all.length ? say('There are no sound files in there.') : undefined; let ok = 0; const bad = []; const kept = music.keepStorage().catch(() => false);
   await Promise.all(files.map(f => music.addFile(f).then(r => { if (r) ok++; }).catch(x => bad.push(`${f.name}: ${x.message}`))));
   if (bad.length) say(`Added ${ok}. Could not add ${bad.slice(0, 3).join(' ')}${bad.length > 3 ? ` And ${bad.length - 3} more.` : ''}`); else if (ok > 1 || ok && files.length > 1) say(`Added ${songs(ok)}.`); else if (ok && !/instead|copy|back/.test($('note').textContent)) say('Added 1 song.');
   await kept; first(); space(); if (set.now) set.suggest();
-};
+}
 const size = b => (b < 1e6 ? 'less than 1 MB' : b < 1e9 ? `${Math.round(b / 1e6)} MB` : `${(b / 1e9).toFixed(1)} GB`);
+// Safari on an iPad or iPhone can clear a site that is not opened for a week, unless it was added to the Home Screen
+const apple = /iPad|iPhone/.test(navigator.userAgent) || navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1, installed = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+const week = () => apple && !installed && h('p', { className: 'note' }, 'On an iPad or iPhone, add this app to your Home Screen first: press Share, then Add to Home Screen. Open it from there and add your songs. Otherwise Safari may delete them if you do not open the app for a week.');
 async function space() {
   const s = await music.space().catch(() => null); if (!s) return $('space').replaceChildren();
-  $('space').replaceChildren(`Saved music uses ${size(s.usage)} of about ${size(s.quota)} available. `, ...(s.kept ? ['This browser has agreed to keep it until you delete it.'] : ['This browser may delete it if the device runs out of space. ', button('keep', { className: 'text', onclick: async () => { const yes = await music.keepStorage().catch(() => false); await space(); say(yes ? 'This browser will keep your music.' : 'This browser said no for now. It may agree after you have used the app for a while, or if you bookmark or install it.'); } }, 'Ask it to keep my music')]));
+  $('space').replaceChildren(...[week()].filter(Boolean), `Saved music uses ${size(s.usage)} of about ${size(s.quota)} available. `, ...(s.kept ? ['This browser has agreed to keep it until you delete it.'] : ['This browser may delete it if the device runs out of space. ', button('keep', { className: 'text', onclick: async () => { const yes = await music.keepStorage().catch(() => false); await space(); say(yes ? 'This browser will keep your music.' : 'This browser said no for now. It may agree after you have used the app for a while, or if you bookmark or install it.'); } }, 'Ask it to keep my music')]));
 }
 // The first visit
 function first() {
   const none = !music.songs.length, busy = music.waiting > 0; $('first').hidden = !none || !!words(); $('shelf').hidden = none; $('saved').hidden = none;
   if (none) $('first').replaceChildren(h('h2', {}, busy ? 'Studying your first songs' : 'Add your first songs'), h('p', {}, busy ? 'The app listens to each song to find its beat and its parts. This takes a few seconds for each one.' : 'Choose files from this device, or search above for free songs that allow remixing. Your files stay in this browser.'),
+    week(),
     !busy && h('div', { className: 'acts' }, h('span', { className: 'quiet' }, 'Or try'), ...['House', 'Disco', 'Funk', 'Pop'].map(g => h('button', { type: 'button', onclick: () => { $('q').value = g; $('q').oninput(); look(); $('q').focus(); } }, g))));
 }
 
@@ -122,7 +134,7 @@ function toggle(s) { open = open === s.id ? null : s.id; openPanel = null; libra
 function nothing() {
   if (words()) return h('p', {}, shelf.pick === 'all' || shelf.mode === 'add' ? 'Nothing in your library matches.' : 'Nothing here matches. ', shelf.pick !== 'all' && shelf.mode !== 'add' && button('wider', { className: 'text', onclick: () => { Object.assign(shelf, { pick: 'all', mode: '' }); library(); } }, 'Search all my songs'));
   if (FILTERS.some(on)) return h('p', {}, 'No song fits these filters. Change them or clear them.');
-  return h('p', {}, shelf.pick === 'liked' ? 'No favourites yet. Press the heart on a song to add it.' : 'No songs in this playlist yet. Press Add songs to choose some.');
+  return h('p', {}, shelf.pick === 'own' ? 'None of your own files yet. Press Add my files.' : shelf.pick === 'liked' ? 'No favourites yet. Press the heart on a song to add it.' : 'No songs in this playlist yet. Press Add songs to choose some.');
 }
 const on = f => ($(f).type === 'checkbox' ? $(f).checked : $(f).value);
 function library() {

@@ -3,11 +3,12 @@ import * as account from './account.js';
 import { music, my, screens, set } from './state.js';
 import * as store from './store.js';
 import { Sync, unpack } from './sync.js';
+import { follow } from './theme.js';
 import { $, h, say } from './ui.js';
 
 let part = 'sync', me = null, trouble = '', code = '', stranger = false, busy = false, typed = { name: '', code: '' };
 const tabs = 'BroadcastChannel' in globalThis ? new BroadcastChannel('dj-account') : null;
-const sync = new Sync({ store, music, my, api: account.api, shown() { tabs?.postMessage('library'); if (set.now) set.suggest(); if (!$('event').hidden && !$('event').contains(document.activeElement)) screens.event(); } });
+const sync = new Sync({ store, music, my, api: account.api, shown() { tabs?.postMessage('library'); follow(my.prefs.colours); if (set.now) set.suggest(); if (!$('event').hidden && !$('event').contains(document.activeElement)) screens.event(); } });
 // Another tab may be open. It reads playlists and settings again, so neither tab saves old ones over new ones.
 if (tabs) { music.addEventListener('kept', () => tabs.postMessage('library')); addEventListener('saved', () => tabs.postMessage('library')); }
 const date = t => new Date(t).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' });
@@ -77,7 +78,7 @@ const strangerPart = () => [h('p', { className: 'say' }, `This browser holds ano
 const signOut = () => button('Sign out', async () => { if (!stranger) await sync.run(); const late = !stranger && sync.status !== 'done'; if (late && !confirm('Your latest changes have not synced yet. Sign out anyway? They stay in this browser.')) return; await account.signOut(); await out(true); return 'Signed out. Your library is still in this browser.'; });
 const PARTS = { sync: 'Syncing', keys: 'Signing in', data: 'Your data' };
 const parts = {
-  sync: () => [h('div', { id: 'away' }), h('div', { id: 'parted' }), h('div', { className: 'two' }, h('div', {}, h('h2', {}, 'What is copied to your devices'), h('p', { className: 'quiet' }, 'Your song list and what the app knows about each song, your playlists, your event and how you like to mix.')), h('div', {}, h('h2', {}, 'What stays where it is'), h('p', { className: 'quiet' }, 'Your own sound files, past sets and lesson progress. They are only in the browser where you added or made them.')))],
+  sync: () => [h('div', { id: 'away' }), h('div', { id: 'parted' }), h('div', { className: 'two' }, h('div', {}, h('h2', {}, 'What is copied to your devices'), h('p', { className: 'quiet' }, 'Your song list and what the app knows about each song, your playlists, your event, how you like to mix, your colours and the lessons you finished.')), h('div', {}, h('h2', {}, 'What stays where it is'), h('p', { className: 'quiet' }, 'Your own sound files and past sets. They are only in the browser where you added or made them. On another device, add the same files once and the app knows them again.')))],
   keys: () => [h('div', { className: 'two' },
     h('div', {}, h('h2', {}, 'Passkeys'), h('ul', { className: 'rows' }, me.passkeys.map(p => h('li', {}, h('div', {}, h('div', { className: 't' }, `Added ${when(p.created)}${p.here ? ', used to sign in here' : ''}`), h('div', { className: 'quiet' }, `${p.synced ? 'Can be shared between your devices by your password manager' : 'Stays on one device'}. ${p.used ? `Last used ${when(p.used)}` : p.here ? 'Made on this device' : 'Not used to sign in yet'}.`)),
       me.passkeys.length > 1 && button('Remove', async () => { if (!confirm('Remove this passkey? Devices signed in with it will be signed out.')) return; me = await account.removePasskey(p.id); return 'Passkey removed.'; }, { label: `Remove the passkey added ${when(p.created)}` })))),
@@ -120,6 +121,6 @@ export function startAccount() {
   music.addEventListener('change', e => { if (!e.detail) sync.soon(); }); addEventListener('saved', () => sync.soon());
   addEventListener('online', () => (me?.user ? sync.soon(0) : refresh()));
   const look = () => { if (!document.hidden && me?.user && !stranger) sync.soon(0); }; document.addEventListener('visibilitychange', look); setInterval(look, 120000);
-  if (tabs) tabs.onmessage = async ({ data }) => { if (data === 'reload') location.reload(); else if (data === 'account') refresh(); else { await music.open(); for (const k of ['event', 'prefs']) Object.assign(my[k], await store.get('settings', k)); sync.quiet = true; music.tell(); sync.quiet = false; if (!$('event').hidden && !$('event').contains(document.activeElement)) screens.event(); } };
+  if (tabs) tabs.onmessage = async ({ data }) => { if (data === 'reload') location.reload(); else if (data === 'account') refresh(); else { await music.open(); for (const k of ['event', 'prefs', 'learn']) Object.assign(my[k], await store.get('settings', k)); sync.quiet = true; music.tell(); sync.quiet = false; if (!$('event').hidden && !$('event').contains(document.activeElement)) screens.event(); } };
   refresh();
 }

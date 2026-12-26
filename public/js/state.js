@@ -9,6 +9,7 @@ export const my = {
   event: { type: 'party', age: 'mixed', genres: [...EVENTS.party.genres], avoid: [], shape: 'build', minutes: 60, paid: false, dare: 'balanced', clean: false },
   prefs: { style: 'auto', bars: '', play: 'medium', tempo: '8', learned: {}, sink: '' },
 };
+my.learn = { done: {}, delay: 0, simple: false }; // finished lessons and lesson settings
 export const music = new Collection();
 export const crowd = new Crowd();
 export const set = new DJSet({ songs: () => music.forEvent(my.event), sound: s => music.sound(s), event: () => ({ ...my.event, crowd: crowd.taps }), prefs: () => my.prefs });
@@ -20,7 +21,7 @@ music.addEventListener('copy', ({ detail: id }) => {
 });
 globalThis.addEventListener?.('online', () => set.online());
 export const keep = () => { store.put('settings', my.event, 'event'); store.put('settings', my.prefs, 'prefs'); if (set.now) set.suggest(); globalThis.dispatchEvent?.(new Event('saved')); };
-export async function open() { await music.open(); for (const k of ['event', 'prefs']) Object.assign(my[k], await store.get('settings', k)); }
+export async function open() { await music.open(); for (const k of ['event', 'prefs', 'learn']) Object.assign(my[k], await store.get('settings', k)); }
 
 // Screens register themselves here, so they can open each other without importing each other
 export const screens = {};

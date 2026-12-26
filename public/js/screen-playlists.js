@@ -1,14 +1,16 @@
 // The filter buttons on the Music screen: all songs, favourites and each playlist, and the tools for the playlist that is open.
 import { keep, music, my, set, view } from './state.js';
+import { copiesOf } from './copies.js';
 import { $, h, say, time } from './ui.js';
 
-// pick: 'all', 'liked' or the id of a playlist. mode: '' shows its songs, 'add' chooses songs for it, 'edit' changes it.
+// pick: 'all', 'own' (the DJ's own files), 'liked' or the id of a playlist. mode: '' shows its songs, 'add' chooses songs for it, 'edit' changes it.
 export const shelf = { pick: 'all', mode: '', naming: false, draw() {} };
 let order = null; // the playlist being played in order
+const isOwn = s => copiesOf(s).some(c => c.source === 'own');
 export const opened = () => music.lists.get(shelf.pick);
 export const inside = p => { const by = new Map(music.songs.map(s => [s.id, s])); return p.songs.map(id => by.get(id)).filter(Boolean); };
 // The songs to show, before searching and filtering
-export const listed = () => { const p = opened(); return shelf.pick === 'liked' ? music.songs.filter(s => s.liked) : p && shelf.mode !== 'add' ? inside(p) : music.songs; };
+export const listed = () => { const p = opened(); return shelf.pick === 'own' ? music.songs.filter(isOwn) : shelf.pick === 'liked' ? music.songs.filter(s => s.liked) : p && shelf.mode !== 'add' ? inside(p) : music.songs; };
 const button = (k, props, text) => { const b = h('button', { type: 'button', ...props }, text); b.dataset.k = k; return b; };
 const safe = work => async e => { e?.preventDefault?.(); try { await work(e); } catch (x) { say(x.message); } };
 const go = (pick, mode = '') => { Object.assign(shelf, { pick, mode, naming: false }); shelf.draw(); };
@@ -21,9 +23,9 @@ function redraw(box, kids, spare) {
   if (at) (find(at) ?? find(at.replace(/^(up|down) /, m => (m === 'up ' ? 'down ' : 'up '))) ?? find(spare))?.focus();
 }
 export function drawPlaylists() {
-  if (!['all', 'liked'].includes(shelf.pick) && !opened()) Object.assign(shelf, { pick: 'all', mode: '' });
+  if (!['all', 'own', 'liked'].includes(shelf.pick) && !opened()) Object.assign(shelf, { pick: 'all', mode: '' });
   const chip = (pick, name) => button(`list ${pick}`, { ariaPressed: String(shelf.pick === pick), onclick: () => go(pick) }, name);
-  redraw($('lists'), [chip('all', 'All songs'), chip('liked', 'Favourites'), ...music.lists.all.map(p => chip(p.id, p.name)), button('new', { className: 'text', ariaExpanded: String(shelf.naming), onclick: () => { shelf.naming = !shelf.naming; shelf.draw(); $('newlist')?.focus(); } }, 'New playlist')], `list ${shelf.pick}`);
+  redraw($('lists'), [chip('all', 'All songs'), music.songs.some(isOwn) && chip('own', 'My files'), chip('liked', 'Favourites'), ...music.lists.all.map(p => chip(p.id, p.name)), button('new', { className: 'text', ariaExpanded: String(shelf.naming), onclick: () => { shelf.naming = !shelf.naming; shelf.draw(); $('newlist')?.focus(); } }, 'New playlist')], `list ${shelf.pick}`);
   const p = opened(), only = my.event.playlist && music.lists.get(my.event.playlist);
   redraw($('listtools'), [shelf.naming && naming(), p && tools(p), only && only !== p && h('p', { className: 'note' }, `The app only suggests songs from ${only.name}. `, button('whole', { className: 'text', onclick: () => limit(null) }, 'Use all my songs'))], 'edit');
   $('listtools').hidden = !$('listtools').children.length;

@@ -1,7 +1,7 @@
 /* The Music screen */
 #music .find { display: flex; gap: 12px; flex-wrap: wrap; padding: 0 var(--side) 22px; }
 #find { flex: 1 1 320px; } #q { min-height: 56px; font-size: 18px; }
-#music .find .main { display: inline-flex; align-items: center; justify-content: center; position: relative; }
+#music .find .button:not([hidden]) { display: inline-flex; align-items: center; justify-content: center; position: relative; }
 #shelf { margin-bottom: 28px; }
 #shelf > .head { align-items: flex-start; }
 #lists .text, #tune { min-height: 44px; } #lists .text { margin-left: 8px; } #listtools .text { min-height: 44px; margin-inline: 8px; }
@@ -62,3 +62,4 @@
 }
 #music .facts { text-wrap: balance; } #music .fields button { justify-self: start; }
 #space .text { min-height: 44px; }
+#music .note { margin-block: 10px; }
